@@ -7,11 +7,11 @@ import { useToast } from "@/hooks/use-toast";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { Upload, FileCheck2, Loader2, Download, Table, X } from 'lucide-react';
+import { Upload, FileCheck2, Loader2, Download, Table, X, PlusCircle } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 type ParsedSheet = {
   data: any[];
@@ -21,7 +21,7 @@ type ParsedSheet = {
 export default function ExcelConverter() {
   const [file, setFile] = useState<File | null>(null);
   const [sheetData, setSheetData] = useState<ParsedSheet | null>(null);
-  const [selectedHeaders, setSelectedHeaders] = useState<Record<string, boolean>>({});
+  const [selectedHeaders, setSelectedHeaders] = useState<string[]>([]);
   const [previewContent, setPreviewContent] = useState<string>('');
   const [dataForCsv, setDataForCsv] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState<'idle' | 'reading' | 'generating'>('idle');
@@ -37,7 +37,7 @@ export default function ExcelConverter() {
   const resetState = () => {
     setFile(null);
     setSheetData(null);
-    setSelectedHeaders({});
+    setSelectedHeaders([]);
     setPreviewContent('');
     setDataForCsv([]);
     setError(null);
@@ -79,7 +79,7 @@ export default function ExcelConverter() {
 
         const headers = Object.keys(jsonData[0]);
         setSheetData({ data: jsonData, headers });
-        setSelectedHeaders(headers.reduce((acc, h) => ({ ...acc, [h]: true }), {}));
+        setSelectedHeaders(headers); // Select all by default
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during file processing.";
         setError(errorMessage);
@@ -104,10 +104,11 @@ export default function ExcelConverter() {
     reader.readAsArrayBuffer(selectedFile);
   };
   
-  const activeSelectedHeaders = useMemo(() => 
-    Object.keys(selectedHeaders).filter(header => selectedHeaders[header]),
-    [selectedHeaders]
-  );
+  const handleToggleHeader = (header: string) => {
+    setSelectedHeaders(prev => 
+      prev.includes(header) ? prev.filter(h => h !== header) : [...prev, header]
+    );
+  };
   
   const generatePreviewHtml = (data: any[]) => {
     if (data.length === 0) return '';
@@ -118,7 +119,7 @@ export default function ExcelConverter() {
   };
 
   const handleGeneratePreview = useCallback(() => {
-    if (!sheetData || activeSelectedHeaders.length === 0) {
+    if (!sheetData || selectedHeaders.length === 0) {
       toast({
         variant: "destructive",
         title: "Selection Required",
@@ -133,7 +134,7 @@ export default function ExcelConverter() {
 
     // Filter data on client for reliable CSV download
     const filteredForCsv = sheetData.data.map(row => 
-        activeSelectedHeaders.reduce((acc, header) => {
+        selectedHeaders.reduce((acc, header) => {
             if (row[header] !== undefined) {
                 acc[header] = row[header];
             }
@@ -147,7 +148,7 @@ export default function ExcelConverter() {
 
     setIsLoading('idle');
 
-  }, [sheetData, activeSelectedHeaders, toast]);
+  }, [sheetData, selectedHeaders, toast]);
 
   const handleDownload = () => {
     if(dataForCsv.length === 0) {
@@ -180,12 +181,10 @@ export default function ExcelConverter() {
     }
   };
 
-  const getStepNumber = () => {
-    if (!file) return '1.';
-    if (!sheetData) return '1.';
-    if (!previewContent) return '2.';
-    return '3.';
-  }
+  const availableHeaders = useMemo(() => {
+    if (!sheetData) return [];
+    return sheetData.headers.filter(h => !selectedHeaders.includes(h));
+  }, [sheetData, selectedHeaders]);
 
   return (
     <Card className="w-full max-w-4xl mx-auto shadow-2xl">
@@ -234,24 +233,47 @@ export default function ExcelConverter() {
             <div>
               <h3 className="text-lg font-semibold mb-2">2. เลือกคอลัมน์</h3>
               <p className="text-sm text-muted-foreground mb-4">เลือกคอลัมน์ที่คุณต้องการให้มีในไฟล์ CSV</p>
-              <ScrollArea className="h-48 p-4 border rounded-md">
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {sheetData.headers.map(header => (
-                    <div key={header} className="flex items-center space-x-2">
-                      <Checkbox
-                        id={header}
-                        checked={selectedHeaders[header] || false}
-                        onCheckedChange={(checked) => setSelectedHeaders(prev => ({...prev, [header]: !!checked}))}
-                      />
-                      <Label htmlFor={header} className="font-normal cursor-pointer">{header}</Label>
-                    </div>
+              
+              <div className="flex items-center gap-2 mb-4">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" disabled={availableHeaders.length === 0}>
+                      <PlusCircle className="mr-2 h-4 w-4" />
+                      เพิ่มคอลัมน์
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <ScrollArea className="h-72">
+                      {availableHeaders.map(header => (
+                        <DropdownMenuItem key={header} onSelect={() => handleToggleHeader(header)}>
+                          {header}
+                        </DropdownMenuItem>
+                      ))}
+                    </ScrollArea>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Button variant="outline" onClick={() => setSelectedHeaders([])}>ล้างทั้งหมด</Button>
+              </div>
+
+              <div className="p-4 border rounded-md min-h-[100px]">
+                <div className="flex flex-wrap gap-2">
+                  {selectedHeaders.map(header => (
+                    <Badge key={header} variant="secondary" className="text-base py-1 px-3">
+                      {header}
+                      <button onClick={() => handleToggleHeader(header)} className="ml-2 rounded-full outline-none ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2">
+                        <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                      </button>
+                    </Badge>
                   ))}
+                  {selectedHeaders.length === 0 && (
+                     <p className="text-sm text-muted-foreground">ไม่มีคอลัมน์ที่เลือก</p>
+                  )}
                 </div>
-              </ScrollArea>
+              </div>
             </div>
 
             <div className="flex justify-center">
-                 <Button onClick={handleGeneratePreview} disabled={isLoading === 'generating' || activeSelectedHeaders.length === 0} size="lg">
+                 <Button onClick={handleGeneratePreview} disabled={isLoading === 'generating' || selectedHeaders.length === 0} size="lg">
                     {isLoading === 'generating' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Table className="mr-2 h-4 w-4" />}
                     {isLoading === 'generating' ? 'กำลังสร้าง...' : 'สร้างตัวอย่าง'}
                 </Button>
