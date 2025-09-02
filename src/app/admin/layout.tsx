@@ -1,3 +1,5 @@
+
+'use client';
 import {
   SidebarProvider,
   Sidebar,
@@ -11,12 +13,32 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import { FileSpreadsheet, Home } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+
+const menuItems = [
+  { href: '/admin', label: 'Excel Converter', icon: Home },
+  { href: '/admin/hs', label: 'HS', icon: FileSpreadsheet },
+  { href: '/admin/iv', label: 'IV', icon: FileSpreadsheet },
+  { href: '/admin/hp', label: 'HP', icon: FileSpreadsheet },
+  { href: '/admin/rr', label: 'RR', icon: FileSpreadsheet },
+  { href: '/admin/re', label: 'RE', icon: FileSpreadsheet },
+  { href: '/admin/ps', label: 'PS', icon: FileSpreadsheet },
+  { href: '/admin/oe', label: 'OE', icon: FileSpreadsheet },
+  { href: '/admin/oest', label: 'OEST', icon: FileSpreadsheet },
+  { href: '/admin/hsst', label: 'HSST', icon: FileSpreadsheet },
+  { href: '/admin/ivst', label: 'IVST', icon: FileSpreadsheet },
+  { href: '/admin/hpst', label: 'HPST', icon: FileSpreadsheet },
+  { href: '/admin/rrst', label: 'RRST', icon: FileSpreadsheet },
+];
 
 export default function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+  const currentPage = menuItems.find(item => item.href === pathname)?.label || 'Dashboard';
+
   return (
     <SidebarProvider>
       <Sidebar>
@@ -28,12 +50,14 @@ export default function AdminLayout({
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton href="/admin" isActive>
-                <Home />
-                Excel Converter
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            {menuItems.map((item) => (
+              <SidebarMenuItem key={item.href}>
+                <SidebarMenuButton href={item.href} isActive={pathname === item.href}>
+                  <item.icon />
+                  {item.label}
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter />
@@ -41,7 +65,7 @@ export default function AdminLayout({
       <SidebarInset>
         <div className="p-4 flex items-center gap-2 border-b">
            <SidebarTrigger />
-           <h2 className="text-xl font-semibold">Dashboard</h2>
+           <h2 className="text-xl font-semibold">{currentPage}</h2>
         </div>
         <div className="p-4">{children}</div>
       </SidebarInset>
