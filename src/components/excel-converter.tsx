@@ -23,37 +23,42 @@ type ParsedSheet = {
 };
 
 const formatDateValue = (value: any): string => {
-  if (!value) return value;
-  
-  let date;
-  // Check if it's a valid date object
-  if (value instanceof Date && isValid(value)) {
-    date = value;
-  } 
-  // Check for ISO 8601 format like "2025-07-01T01:01:00.000Z" or "2025-07-01 01:01"
-  else if (typeof value === 'string') {
-    // Replace space with T to make it more ISO-like for parsing
-    const isoString = value.includes('T') ? value : value.replace(' ', 'T');
-    date = parseISO(isoString);
-    // If parsing fails, try common non-standard formats
-    if (!isValid(date)) {
-        date = parse(value, 'yyyy-MM-dd HH:mm', new Date());
+  if (value === null || value === undefined || value === '') return value;
+
+  let date: Date | null = null;
+
+  if (value instanceof Date) {
+    if (isValid(value)) {
+      date = value;
     }
-    if (!isValid(date)) {
-        // Add more formats to try if needed
-        date = parse(value, 'M/d/yy', new Date());
-    }
-  }
-  // Check for Excel's date serial number
-  else if (typeof value === 'number' && value > 1) {
-    // This is a simplified conversion from Excel serial number.
-    // It doesn't handle the 1900 leap year bug for simplicity.
+  } else if (typeof value === 'number' && value > 1) {
+    // Excel date serial number (Windows, since 1900)
+    // This calculation is an approximation.
     date = new Date(Date.UTC(1900, 0, value - 1));
+    if (!isValid(date)) date = null;
+  } else if (typeof value === 'string') {
+    // Attempt to parse various string formats
+    // ISO format with 'T' or space
+    const isoAttempt = parseISO(value.includes('T') ? value : value.replace(' ', 'T'));
+    if (isValid(isoAttempt)) {
+      date = isoAttempt;
+    } else {
+      // Add other common formats to try here if needed
+      const otherFormats = ['yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd HH:mm', 'MM/dd/yyyy', 'M/d/yy'];
+      for (const fmt of otherFormats) {
+        const parsed = parse(value, fmt, new Date());
+        if (isValid(parsed)) {
+          date = parsed;
+          break;
+        }
+      }
+    }
   }
 
-  // If we have a valid date, format it. Otherwise, return the original value.
-  return isValid(date) ? format(date, 'dd/MM/yy') : value;
+  // If a valid date was parsed, format it. Otherwise, return the original value.
+  return date && isValid(date) ? format(date, 'dd/MM/yy') : value;
 };
+
 
 const processDataWithFormattedDates = (data: any[]): any[] => {
     return data.map(row => {
@@ -399,5 +404,3 @@ export default function ExcelConverter() {
     </Card>
   );
 }
-
-    
