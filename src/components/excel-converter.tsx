@@ -22,60 +22,68 @@ type ParsedSheet = {
 };
 
 const formatDateValue = (value: any): string => {
-  if (value === null || value === undefined || value === '') return value;
+    if (value === null || value === undefined || value === '') return '';
 
-  let date: Date | null = null;
-
-  if (typeof value === 'number' && value > 0) {
-    // Check if it's a valid Excel serial date number
-    if (value > 25569) { // Excel serial number for 1970-01-01
-        const excelEpoch = new Date(Date.UTC(1899, 11, 30));
-        const jsDate = new Date(excelEpoch.getTime() + (value - 1) * 86400000);
-         if (jsDate.getUTCFullYear() > 1900 && jsDate.getUTCFullYear() < 2100) {
-           date = jsDate;
+    let date: Date | null = null;
+    
+    // It's already a valid date object from xlsx library with cellDates: true
+    if (value instanceof Date) {
+        if (isValid(value)) {
+            date = value;
         }
-    }
-  } else if (value instanceof Date) {
-    if (isValid(value)) {
-      date = value;
-    }
-  } else if (typeof value === 'string') {
-    // Attempt to remove time part first for formats like '2025-07-01 01:01'
-    const dateStringOnly = value.split(' ')[0];
-    let isoAttempt = parseISO(dateStringOnly);
+    } 
+    // It's an Excel serial date number
+    else if (typeof value === 'number' && value > 0) {
+        if (value > 25569) { // Excel serial number for 1970-01-01
+            const excelEpoch = new Date(Date.UTC(1899, 11, 30));
+            const jsDate = new Date(excelEpoch.getTime() + (value - 1) * 86400000);
+            if (isValid(jsDate) && jsDate.getUTCFullYear() > 1900 && jsDate.getUTCFullYear() < 2100) {
+                date = jsDate;
+            }
+        }
+    } 
+    // It's a string that needs parsing
+    else if (typeof value === 'string') {
+        let parsedDate: Date | null = null;
 
-    if (isValid(isoAttempt)) {
-      date = isoAttempt;
-    } else {
-        isoAttempt = parseISO(value);
+        // Prioritize ISO parsing first, as it's most reliable
+        const isoAttempt = parseISO(value);
         if (isValid(isoAttempt)) {
-            date = isoAttempt;
+            parsedDate = isoAttempt;
+        } else {
+            // Try common formats if ISO fails
+            const commonFormats = [
+                'yyyy-MM-dd HH:mm:ss',
+                'yyyy-MM-dd HH:mm',
+                'yyyy-MM-dd',
+                'MM/dd/yyyy HH:mm:ss',
+                'MM/dd/yyyy',
+                'M/d/yy',
+                'dd/MM/yyyy',
+                'dd-MM-yyyy',
+                'd/M/yyyy'
+            ];
+
+            for (const fmt of commonFormats) {
+                const parsed = parse(value, fmt, new Date());
+                if (isValid(parsed)) {
+                    parsedDate = parsed;
+                    break;
+                }
+            }
+        }
+        
+        if (parsedDate) {
+            date = parsedDate;
         }
     }
 
-    if (!date) {
-      const otherFormats = [
-          'yyyy-MM-dd',
-          'MM/dd/yyyy', 
-          'M/d/yy',
-          'dd/MM/yyyy',
-          'dd-MM-yyyy',
-          'd/M/yyyy',
-          'yyyy-MM-dd HH:mm:ss', 
-          'MM/dd/yyyy HH:mm:ss',
-          'yyyy-MM-dd HH:mm',
-      ];
-      for (const fmt of otherFormats) {
-        const parsed = parse(value, fmt, new Date());
-        if (isValid(parsed)) {
-          date = parsed;
-          break;
-        }
-      }
+    if (date && isValid(date)) {
+        return format(date, 'dd/MM/yy');
     }
-  }
-  
-  return date && isValid(date) ? format(date, 'dd/MM/yy') : String(value);
+
+    // Return original value if it can't be parsed as a date
+    return String(value);
 };
 
 
@@ -83,12 +91,7 @@ const processDataWithFormattedDates = (data: any[]): any[] => {
     return data.map(row => {
         const newRow: Record<string, any> = {};
         for (const key in row) {
-            // A simple heuristic to identify date columns
-            if (key.toLowerCase().includes('date') || (row[key] instanceof Date)) {
-                newRow[key] = formatDateValue(row[key]);
-            } else {
-                newRow[key] = row[key];
-            }
+            newRow[key] = formatDateValue(row[key]);
         }
         return newRow;
     });
