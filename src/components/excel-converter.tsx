@@ -26,64 +26,74 @@ const formatDateValue = (value: any): string => {
 
     let date: Date | null = null;
     
+    // Attempt to parse string first, this is the most common case from sheet_to_json with raw: false
+    if (typeof value === 'string') {
+        // Handle common Excel date-time format that might come as string
+        const excelDateTimeMatch = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s+(\d{1,2}):(\d{2})$/);
+        if (excelDateTimeMatch) {
+            const [, day, month, year, hours, minutes] = excelDateTimeMatch;
+            const fullYear = year.length === 2 ? parseInt(year, 10) + 2000 : parseInt(year, 10);
+            const parsed = new Date(fullYear, parseInt(month, 10) - 1, parseInt(day, 10), parseInt(hours, 10), parseInt(minutes, 10));
+            if (isValid(parsed)) {
+                date = parsed;
+            }
+        }
+    
+        // If not a special string, try ISO and other common formats
+        if (!date) {
+             const isoAttempt = parseISO(value);
+            if (isValid(isoAttempt)) {
+                date = isoAttempt;
+            } else {
+                const commonFormats = [
+                    'yyyy-MM-dd HH:mm:ss',
+                    'yyyy-MM-dd HH:mm',
+                    'yyyy-MM-dd',
+                    'MM/dd/yyyy HH:mm:ss',
+                    'MM/dd/yyyy',
+                    'M/d/yy',
+                    'dd/MM/yyyy',
+                    'dd-MM-yyyy',
+                    'd/M/yyyy'
+                ];
+
+                for (const fmt of commonFormats) {
+                    const parsed = parse(value, fmt, new Date());
+                    if (isValid(parsed)) {
+                        date = parsed;
+                        break;
+                    }
+                }
+            }
+        }
+    }
     // It's already a valid date object from xlsx library with cellDates: true
-    if (value instanceof Date) {
+    else if (value instanceof Date) {
         if (isValid(value)) {
             date = value;
         }
     } 
     // It's an Excel serial date number
     else if (typeof value === 'number' && value > 0) {
-        // Excel serial number for 1900-01-01 is 1.
-        // Javascript's epoch is 1970-01-01, which is 25569 days after Excel's.
         const excelEpoch = new Date(Date.UTC(1899, 11, 30));
         const jsDate = new Date(excelEpoch.getTime() + value * 86400000);
         if (isValid(jsDate) && jsDate.getUTCFullYear() > 1899 && jsDate.getUTCFullYear() < 2200) {
              date = jsDate;
         }
-    } 
-    // It's a string that needs parsing
-    else if (typeof value === 'string') {
-        let parsedDate: Date | null = null;
-
-        // Prioritize ISO parsing first, as it's most reliable
-        const isoAttempt = parseISO(value);
-        if (isValid(isoAttempt)) {
-            parsedDate = isoAttempt;
-        } else {
-            // Try common formats if ISO fails
-            const commonFormats = [
-                'yyyy-MM-dd HH:mm:ss',
-                'yyyy-MM-dd HH:mm',
-                'yyyy-MM-dd',
-                'MM/dd/yyyy HH:mm:ss',
-                'MM/dd/yyyy',
-                'M/d/yy',
-                'dd/MM/yyyy',
-                'dd-MM-yyyy',
-                'd/M/yyyy'
-            ];
-
-            for (const fmt of commonFormats) {
-                const parsed = parse(value, fmt, new Date());
-                if (isValid(parsed)) {
-                    parsedDate = parsed;
-                    break;
-                }
-            }
-        }
-        
-        if (parsedDate) {
-            date = parsedDate;
-        }
     }
-
+    
     if (date && isValid(date)) {
         return format(date, 'dd/MM/yy');
     }
 
-    // Return original value if it can't be parsed as a date
-    return String(value);
+    // Return original value if it can't be parsed as a date, stripping time if present
+    const stringValue = String(value);
+    const timePartIndex = stringValue.search(/\s\d{1,2}:\d{2}/);
+    if (timePartIndex > -1) {
+        return stringValue.substring(0, timePartIndex);
+    }
+    
+    return stringValue;
 };
 
 
@@ -254,11 +264,15 @@ export default function ExcelConverter() {
         const currentRow = dataForExport[i];
         dataWithBlanks.push(currentRow);
 
-        const currentValue = currentRow[firstColumnHeader];
-        const nextValue = dataForExport[i + 1] ? dataForExport[i + 1][firstColumnHeader] : null;
+        const nextRow = dataForExport[i + 1];
         
-        if (currentValue !== nextValue && nextValue !== null) {
-          dataWithBlanks.push(blankRow);
+        // Add a blank row only if it's not the last data row
+        if (nextRow) {
+          const currentValue = currentRow[firstColumnHeader];
+          const nextValue = nextRow[firstColumnHeader];
+          if (currentValue !== nextValue) {
+            dataWithBlanks.push(blankRow);
+          }
         }
       }
       
