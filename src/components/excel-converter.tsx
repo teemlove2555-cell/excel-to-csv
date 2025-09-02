@@ -15,6 +15,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Upload, FileCheck2, Loader2, Download, Table, X, PlusCircle } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 type ParsedSheet = {
   data: any[];
@@ -115,6 +117,8 @@ export default function ExcelConverter() {
   const [dataForExport, setDataForExport] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState<'idle' | 'reading' | 'generating'>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [groupRows, setGroupRows] = useState<boolean>(true);
+
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -131,6 +135,7 @@ export default function ExcelConverter() {
     setDataForExport([]);
     setError(null);
     setIsLoading('idle');
+    setGroupRows(true);
     if (fileInputRef.current) {
         fileInputRef.current.value = '';
     }
@@ -249,34 +254,38 @@ export default function ExcelConverter() {
     }
 
     try {
-      const dataWithBlanks = [];
-      const firstColumnHeader = selectedHeaders[0];
-      const blankRow = selectedHeaders.reduce((acc, header) => {
-        acc[header] = '';
-        return acc;
-      }, {} as Record<string, any>);
+      let dataToSheet = dataForExport;
 
-      if (!firstColumnHeader) {
-         throw new Error("No columns selected for download.");
-      }
+      if (groupRows) {
+        const dataWithBlanks = [];
+        const firstColumnHeader = selectedHeaders[0];
+        const blankRow = selectedHeaders.reduce((acc, header) => {
+          acc[header] = '';
+          return acc;
+        }, {} as Record<string, any>);
 
-      for (let i = 0; i < dataForExport.length; i++) {
-        const currentRow = dataForExport[i];
-        dataWithBlanks.push(currentRow);
+        if (!firstColumnHeader) {
+           throw new Error("No columns selected for download.");
+        }
 
-        const nextRow = dataForExport[i + 1];
-        
-        // Add a blank row only if it's not the last data row
-        if (nextRow) {
-          const currentValue = currentRow[firstColumnHeader];
-          const nextValue = nextRow[firstColumnHeader];
-          if (currentValue !== nextValue) {
-            dataWithBlanks.push(blankRow);
+        for (let i = 0; i < dataForExport.length; i++) {
+          const currentRow = dataForExport[i];
+          dataWithBlanks.push(currentRow);
+
+          const nextRow = dataForExport[i + 1];
+          
+          if (nextRow) {
+            const currentValue = currentRow[firstColumnHeader];
+            const nextValue = nextRow[firstColumnHeader];
+            if (currentValue !== nextValue) {
+              dataWithBlanks.push(blankRow);
+            }
           }
         }
+        dataToSheet = dataWithBlanks;
       }
       
-      const worksheet = xlsx.utils.json_to_sheet(dataWithBlanks, { header: selectedHeaders });
+      const worksheet = xlsx.utils.json_to_sheet(dataToSheet, { header: selectedHeaders });
       const workbook = xlsx.utils.book_new();
       xlsx.utils.book_append_sheet(workbook, worksheet, "Sheet1");
 
@@ -414,9 +423,13 @@ export default function ExcelConverter() {
             </div>
           </div>
         )}
-
+        
         {previewContent && (
             <>
+                <div className="flex items-center space-x-2 my-4">
+                    <Switch id="group-rows" checked={groupRows} onCheckedChange={setGroupRows} />
+                    <Label htmlFor="group-rows">รวมกลุ่มเดียวกัน (เว้นบรรทัด)</Label>
+                </div>
                 <Separator />
                 <div>
                     <h3 className="text-lg font-semibold mb-2 mt-4">3. ตัวอย่างข้อมูล</h3>
@@ -442,3 +455,5 @@ export default function ExcelConverter() {
     </Card>
   );
 }
+
+    
