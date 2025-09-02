@@ -4,7 +4,6 @@ import { useState, useRef, useCallback, useMemo } from 'react';
 import * as xlsx from 'xlsx';
 import { stringify } from 'csv-stringify/sync';
 import { useToast } from "@/hooks/use-toast";
-import { filterExcelData } from '@/ai/flows/filter-excel-data-with-llm';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -72,7 +71,7 @@ export default function ExcelConverter() {
         const workbook = xlsx.read(data, { type: 'array' });
         const firstSheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[firstSheetName];
-        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet);
+        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { raw: false });
 
         if (jsonData.length === 0) {
             throw new Error("The selected sheet is empty.");
@@ -109,8 +108,16 @@ export default function ExcelConverter() {
     Object.keys(selectedHeaders).filter(header => selectedHeaders[header]),
     [selectedHeaders]
   );
+  
+  const generatePreviewHtml = (data: any[]) => {
+    if (data.length === 0) return '';
+    const headers = Object.keys(data[0]);
+    const headerRow = `<thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>`;
+    const bodyRows = data.slice(0, 10).map(row => `<tr>${headers.map(h => `<td>${row[h] === undefined ? '' : row[h]}</td>`).join('')}</tr>`).join('');
+    return `<table>${headerRow}<tbody>${bodyRows}</tbody></table>`;
+  };
 
-  const handleGeneratePreview = useCallback(async () => {
+  const handleGeneratePreview = useCallback(() => {
     if (!sheetData || activeSelectedHeaders.length === 0) {
       toast({
         variant: "destructive",
@@ -135,23 +142,11 @@ export default function ExcelConverter() {
     );
     setDataForCsv(filteredForCsv);
 
-    try {
-      const result = await filterExcelData({
-        excelData: JSON.stringify(sheetData.data),
-        selectedHeaders: activeSelectedHeaders,
-      });
-      setPreviewContent(result.filteredDataPreview);
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Failed to generate AI preview.";
-       setError(errorMessage);
-       toast({
-        variant: "destructive",
-        title: "AI Preview Error",
-        description: errorMessage,
-       });
-    } finally {
-        setIsLoading('idle');
-    }
+    const previewHtml = generatePreviewHtml(filteredForCsv);
+    setPreviewContent(previewHtml);
+
+    setIsLoading('idle');
+
   }, [sheetData, activeSelectedHeaders, toast]);
 
   const handleDownload = () => {
@@ -166,7 +161,7 @@ export default function ExcelConverter() {
     
     try {
         const csv = stringify(dataForCsv, { header: true });
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
         const link = document.createElement('a');
         const url = URL.createObjectURL(blob);
         link.setAttribute('href', url);
@@ -185,22 +180,30 @@ export default function ExcelConverter() {
     }
   };
 
+  const getStepNumber = () => {
+    if (!file) return '1.';
+    if (!sheetData) return '1.';
+    if (!previewContent) return '2.';
+    return '3.';
+  }
+
   return (
     <Card className="w-full max-w-4xl mx-auto shadow-2xl">
       <CardHeader>
         <CardTitle className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">Excel to CSV Converter</CardTitle>
-        <CardDescription>Upload an Excel file, select columns, and download as a CSV.</CardDescription>
+        <CardDescription>อัปโหลดไฟล์ Excel, เลือกคอลัมน์, และดาวน์โหลดเป็นไฟล์ CSV</CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-6">
         {!file && (
           <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg border-border hover:border-primary transition-colors">
             <Upload className="w-12 h-12 text-muted-foreground mb-4" />
+             <h3 className="text-lg font-semibold mb-2">1. อัปโหลดไฟล์</h3>
             <Button onClick={handleFileSelect} disabled={isLoading !== 'idle'}>
               {isLoading === 'reading' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-              {isLoading === 'reading' ? 'Reading File...' : 'Upload Excel File'}
+              {isLoading === 'reading' ? 'กำลังอ่านไฟล์...' : 'อัปโหลดไฟล์ Excel'}
             </Button>
-            <p className="text-xs text-muted-foreground mt-2">.xlsx or .xls files only</p>
+            <p className="text-xs text-muted-foreground mt-2">ไฟล์ .xlsx หรือ .xls เท่านั้น</p>
             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".xlsx, .xls" />
           </div>
         )}
@@ -213,13 +216,13 @@ export default function ExcelConverter() {
                         <div>
                             <p className="font-semibold">{file.name}</p>
                             <p className="text-sm text-muted-foreground">
-                                {sheetData ? `${sheetData.data.length} rows found.` : 'Ready to process.'}
+                                {sheetData ? `${sheetData.data.length} แถว.` : 'พร้อมที่จะประมวลผล'}
                             </p>
                         </div>
                     </div>
                     <Button variant="ghost" size="icon" onClick={resetState}>
                         <X className="h-4 w-4" />
-                        <span className="sr-only">Clear file</span>
+                        <span className="sr-only">ล้างไฟล์</span>
                     </Button>
                 </div>
             </div>
@@ -229,8 +232,8 @@ export default function ExcelConverter() {
           <>
             <Separator />
             <div>
-              <h3 className="text-lg font-semibold mb-2">2. Select Columns</h3>
-              <p className="text-sm text-muted-foreground mb-4">Choose the columns you want to include in your CSV file.</p>
+              <h3 className="text-lg font-semibold mb-2">2. เลือกคอลัมน์</h3>
+              <p className="text-sm text-muted-foreground mb-4">เลือกคอลัมน์ที่คุณต้องการให้มีในไฟล์ CSV</p>
               <ScrollArea className="h-48 p-4 border rounded-md">
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                   {sheetData.headers.map(header => (
@@ -250,7 +253,7 @@ export default function ExcelConverter() {
             <div className="flex justify-center">
                  <Button onClick={handleGeneratePreview} disabled={isLoading === 'generating' || activeSelectedHeaders.length === 0} size="lg">
                     {isLoading === 'generating' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Table className="mr-2 h-4 w-4" />}
-                    {isLoading === 'generating' ? 'Generating Preview...' : 'Generate Preview'}
+                    {isLoading === 'generating' ? 'กำลังสร้าง...' : 'สร้างตัวอย่าง'}
                 </Button>
             </div>
           </>
@@ -260,8 +263,8 @@ export default function ExcelConverter() {
             <>
                 <Separator />
                 <div>
-                    <h3 className="text-lg font-semibold mb-2">3. Data Preview</h3>
-                    <p className="text-sm text-muted-foreground mb-4">This is an AI-generated preview of your selected data.</p>
+                    <h3 className="text-lg font-semibold mb-2">3. ตัวอย่างข้อมูล</h3>
+                    <p className="text-sm text-muted-foreground mb-4">นี่คือตัวอย่างข้อมูลที่คุณเลือก (สูงสุด 10 แถว)</p>
                     <ScrollArea className="h-64 border rounded-md">
                         <div className="p-1 preview-table" dangerouslySetInnerHTML={{ __html: previewContent }} />
                     </ScrollArea>
@@ -275,7 +278,7 @@ export default function ExcelConverter() {
             <div className="flex w-full justify-center">
                  <Button onClick={handleDownload} disabled={dataForCsv.length === 0} size="lg">
                     <Download className="mr-2 h-4 w-4" />
-                    Download CSV
+                    ดาวน์โหลด CSV
                 </Button>
             </div>
         </CardFooter>
