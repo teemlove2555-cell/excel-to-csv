@@ -26,25 +26,35 @@ const formatDateValue = (value: any): string => {
   if (value === null || value === undefined || value === '') return value;
 
   let date: Date | null = null;
-
-  if (value instanceof Date) {
+  
+  // xlsx can return dates as numbers (days since 1900) or as Date objects.
+  // Handle numbers first. The cutoff 25569 is for 1/1/1970.
+  if (typeof value === 'number' && value > 0) {
+    // This formula converts Excel's serial date number to a JS Date.
+    // It correctly handles the 1900 leap year bug in Excel for Windows.
+    const excelEpoch = new Date(Date.UTC(1899, 11, 30));
+    date = new Date(excelEpoch.getTime() + value * 86400000);
+     if (!isValid(date)) date = null;
+  } else if (value instanceof Date) {
     if (isValid(value)) {
       date = value;
     }
-  } else if (typeof value === 'number' && value > 1) {
-    // Excel date serial number (Windows, since 1900)
-    // This calculation is an approximation.
-    date = new Date(Date.UTC(1900, 0, value - 1));
-    if (!isValid(date)) date = null;
   } else if (typeof value === 'string') {
-    // Attempt to parse various string formats
+    // Attempt to parse various string formats, starting with the most likely
     // ISO format with 'T' or space
-    const isoAttempt = parseISO(value.includes('T') ? value : value.replace(' ', 'T'));
+    const isoAttempt = parseISO(value);
     if (isValid(isoAttempt)) {
       date = isoAttempt;
     } else {
       // Add other common formats to try here if needed
-      const otherFormats = ['yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd HH:mm', 'MM/dd/yyyy', 'M/d/yy'];
+      // Order is important: more specific formats should come first.
+      const otherFormats = [
+          'yyyy-MM-dd HH:mm:ss', 
+          'yyyy-MM-dd HH:mm',
+          'MM/dd/yyyy', 
+          'M/d/yy',
+          'dd/MM/yyyy' // Added this format
+      ];
       for (const fmt of otherFormats) {
         const parsed = parse(value, fmt, new Date());
         if (isValid(parsed)) {
@@ -55,8 +65,8 @@ const formatDateValue = (value: any): string => {
     }
   }
 
-  // If a valid date was parsed, format it. Otherwise, return the original value.
-  return date && isValid(date) ? format(date, 'dd/MM/yy') : value;
+  // If a valid date was parsed, format it. Otherwise, return the original value as a string.
+  return date && isValid(date) ? format(date, 'dd/MM/yy') : String(value);
 };
 
 
@@ -325,9 +335,8 @@ export default function ExcelConverter() {
         )}
 
         {sheetData && (
-          <div className="space-y-4">
-            <Separator />
-            <div className="my-4">
+          <div className="space-y-4 my-4">
+            <div>
               <h3 className="text-lg font-semibold mb-2">2. เลือกคอลัมน์</h3>
               <p className="text-sm text-muted-foreground mb-4">เลือกและจัดเรียงคอลัมน์ที่คุณต้องการให้มีในไฟล์ CSV</p>
               
