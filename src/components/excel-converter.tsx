@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from 'react';
@@ -5,6 +6,8 @@ import { useState, useRef, useCallback, useMemo } from 'react';
 import * as xlsx from 'xlsx';
 import { stringify } from 'csv-stringify/sync';
 import { useToast } from "@/hooks/use-toast";
+import { format, parseISO, isValid, parse } from 'date-fns';
+
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +20,54 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 type ParsedSheet = {
   data: any[];
   headers: string[];
+};
+
+const formatDateValue = (value: any): string => {
+  if (!value) return value;
+  
+  let date;
+  // Check if it's a valid date object
+  if (value instanceof Date && isValid(value)) {
+    date = value;
+  } 
+  // Check for ISO 8601 format like "2025-07-01T01:01:00.000Z" or "2025-07-01 01:01"
+  else if (typeof value === 'string') {
+    // Replace space with T to make it more ISO-like for parsing
+    const isoString = value.includes('T') ? value : value.replace(' ', 'T');
+    date = parseISO(isoString);
+    // If parsing fails, try common non-standard formats
+    if (!isValid(date)) {
+        date = parse(value, 'yyyy-MM-dd HH:mm', new Date());
+    }
+    if (!isValid(date)) {
+        // Add more formats to try if needed
+        date = parse(value, 'M/d/yy', new Date());
+    }
+  }
+  // Check for Excel's date serial number
+  else if (typeof value === 'number' && value > 1) {
+    // This is a simplified conversion from Excel serial number.
+    // It doesn't handle the 1900 leap year bug for simplicity.
+    date = new Date(Date.UTC(1900, 0, value - 1));
+  }
+
+  // If we have a valid date, format it. Otherwise, return the original value.
+  return isValid(date) ? format(date, 'dd/MM/yy') : value;
+};
+
+const processDataWithFormattedDates = (data: any[]): any[] => {
+    return data.map(row => {
+        const newRow: Record<string, any> = {};
+        for (const key in row) {
+            // A simple heuristic to detect date columns: check for 'date' in the header name.
+            if (key.toLowerCase().includes('date')) {
+                newRow[key] = formatDateValue(row[key]);
+            } else {
+                newRow[key] = row[key];
+            }
+        }
+        return newRow;
+    });
 };
 
 export default function ExcelConverter() {
@@ -69,17 +120,22 @@ export default function ExcelConverter() {
     reader.onload = (e) => {
       try {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
-        const workbook = xlsx.read(data, { type: 'array' });
+        const workbook = xlsx.read(data, { type: 'array', cellDates: true });
         const firstSheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[firstSheetName];
+        
+        // Using cellDates: true is better but xlsx.utils.sheet_to_json doesn't format them by default
+        // So we will format them manually after getting the JSON.
         const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { raw: false });
 
         if (jsonData.length === 0) {
             throw new Error("The selected sheet is empty.");
         }
+        
+        const processedData = processDataWithFormattedDates(jsonData);
 
-        const headers = Object.keys(jsonData[0]);
-        setSheetData({ data: jsonData, headers });
+        const headers = Object.keys(processedData[0]);
+        setSheetData({ data: processedData, headers });
         setSelectedHeaders(headers); // Select all by default
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during file processing.";
@@ -266,7 +322,7 @@ export default function ExcelConverter() {
         {sheetData && (
           <div className="space-y-4">
             <Separator />
-            <div>
+            <div className="my-4">
               <h3 className="text-lg font-semibold mb-2">2. เลือกคอลัมน์</h3>
               <p className="text-sm text-muted-foreground mb-4">เลือกและจัดเรียงคอลัมน์ที่คุณต้องการให้มีในไฟล์ CSV</p>
               
@@ -343,3 +399,5 @@ export default function ExcelConverter() {
     </Card>
   );
 }
+
+    
