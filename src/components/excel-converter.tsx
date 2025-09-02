@@ -4,7 +4,6 @@
 import * as React from 'react';
 import { useState, useRef, useCallback, useMemo } from 'react';
 import * as xlsx from 'xlsx';
-import { stringify } from 'csv-stringify/sync';
 import { useToast } from "@/hooks/use-toast";
 import { format, parseISO, isValid, parse } from 'date-fns';
 
@@ -26,34 +25,32 @@ const formatDateValue = (value: any): string => {
   if (value === null || value === undefined || value === '') return value;
 
   let date: Date | null = null;
-  
-  // xlsx can return dates as numbers (days since 1900) or as Date objects.
-  // Handle numbers first. The cutoff 25569 is for 1/1/1970.
+
   if (typeof value === 'number' && value > 0) {
-    // This formula converts Excel's serial date number to a JS Date.
-    // It correctly handles the 1900 leap year bug in Excel for Windows.
     const excelEpoch = new Date(Date.UTC(1899, 11, 30));
-    date = new Date(excelEpoch.getTime() + value * 86400000);
-     if (!isValid(date)) date = null;
+    const jsDate = new Date(excelEpoch.getTime() + value * 86400000);
+    // Further check to avoid misinterpreting numbers as dates
+    if (jsDate.getUTCFullYear() > 1900 && jsDate.getUTCFullYear() < 2100) {
+       date = jsDate;
+    }
   } else if (value instanceof Date) {
     if (isValid(value)) {
       date = value;
     }
   } else if (typeof value === 'string') {
-    // Attempt to parse various string formats, starting with the most likely
-    // ISO format with 'T' or space
     const isoAttempt = parseISO(value);
     if (isValid(isoAttempt)) {
       date = isoAttempt;
     } else {
-      // Add other common formats to try here if needed
-      // Order is important: more specific formats should come first.
       const otherFormats = [
           'yyyy-MM-dd HH:mm:ss', 
+          'MM/dd/yyyy HH:mm:ss',
           'yyyy-MM-dd HH:mm',
           'MM/dd/yyyy', 
           'M/d/yy',
-          'dd/MM/yyyy' // Added this format
+          'dd/MM/yyyy',
+          'dd-MM-yyyy',
+          'd/M/yyyy',
       ];
       for (const fmt of otherFormats) {
         const parsed = parse(value, fmt, new Date());
@@ -64,8 +61,7 @@ const formatDateValue = (value: any): string => {
       }
     }
   }
-
-  // If a valid date was parsed, format it. Otherwise, return the original value as a string.
+  
   return date && isValid(date) ? format(date, 'dd/MM/yy') : String(value);
 };
 
@@ -74,7 +70,6 @@ const processDataWithFormattedDates = (data: any[]): any[] => {
     return data.map(row => {
         const newRow: Record<string, any> = {};
         for (const key in row) {
-            // A simple heuristic to detect date columns: check for 'date' in the header name.
             if (key.toLowerCase().includes('date')) {
                 newRow[key] = formatDateValue(row[key]);
             } else {
@@ -90,7 +85,7 @@ export default function ExcelConverter() {
   const [sheetData, setSheetData] = useState<ParsedSheet | null>(null);
   const [selectedHeaders, setSelectedHeaders] = useState<string[]>([]);
   const [previewContent, setPreviewContent] = useState<string>('');
-  const [dataForCsv, setDataForCsv] = useState<any[]>([]);
+  const [dataForExport, setDataForExport] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState<'idle' | 'reading' | 'generating'>('idle');
   const [error, setError] = useState<string | null>(null);
 
@@ -106,7 +101,7 @@ export default function ExcelConverter() {
     setSheetData(null);
     setSelectedHeaders([]);
     setPreviewContent('');
-    setDataForCsv([]);
+    setDataForExport([]);
     setError(null);
     setIsLoading('idle');
     if (fileInputRef.current) {
@@ -139,8 +134,6 @@ export default function ExcelConverter() {
         const firstSheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[firstSheetName];
         
-        // Using cellDates: true is better but xlsx.utils.sheet_to_json doesn't format them by default
-        // So we will format them manually after getting the JSON.
         const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { raw: false });
 
         if (jsonData.length === 0) {
@@ -193,7 +186,7 @@ export default function ExcelConverter() {
   const handleGeneratePreview = useCallback(() => {
     if (!sheetData || selectedHeaders.length === 0) {
       setPreviewContent('');
-      setDataForCsv([]);
+      setDataForExport([]);
       return;
     }
 
@@ -201,7 +194,7 @@ export default function ExcelConverter() {
     setPreviewContent('');
     setError(null);
 
-    const filteredForCsv = sheetData.data.map(row => 
+    const filteredForExport = sheetData.data.map(row => 
         selectedHeaders.reduce((acc, header) => {
             if (row[header] !== undefined) {
                 acc[header] = row[header];
@@ -209,9 +202,9 @@ export default function ExcelConverter() {
             return acc;
         }, {} as Record<string, any>)
     );
-    setDataForCsv(filteredForCsv);
+    setDataForExport(filteredForExport);
 
-    const previewHtml = generatePreviewHtml(filteredForCsv);
+    const previewHtml = generatePreviewHtml(filteredForExport);
     setPreviewContent(previewHtml);
 
     setIsLoading('idle');
@@ -219,7 +212,7 @@ export default function ExcelConverter() {
   }, [sheetData, selectedHeaders]);
 
   const handleDownload = () => {
-    if (dataForCsv.length === 0) {
+    if (dataForExport.length === 0) {
       toast({
         variant: 'destructive',
         title: 'No Data',
@@ -240,30 +233,35 @@ export default function ExcelConverter() {
          throw new Error("No columns selected for download.");
       }
 
-      for (let i = 0; i < dataForCsv.length; i++) {
-        const currentRow = dataForCsv[i];
+      for (let i = 0; i < dataForExport.length; i++) {
+        const currentRow = dataForExport[i];
         dataWithBlanks.push(currentRow);
 
         const currentValue = currentRow[firstColumnHeader];
-        const nextValue = dataForCsv[i + 1] ? dataForCsv[i + 1][firstColumnHeader] : null;
+        const nextValue = dataForExport[i + 1] ? dataForExport[i + 1][firstColumnHeader] : null;
         
         if (currentValue !== nextValue && nextValue !== null) {
           dataWithBlanks.push(blankRow);
         }
       }
       
-      const csv = stringify(dataWithBlanks, { header: true });
-      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const worksheet = xlsx.utils.json_to_sheet(dataWithBlanks, { header: selectedHeaders });
+      const workbook = xlsx.utils.book_new();
+      xlsx.utils.book_append_sheet(workbook, worksheet, "Sheet1");
+
+      const wbout = xlsx.write(workbook, { bookType: 'xlsx', type: 'array' });
+      const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
       link.setAttribute('href', url);
-      const fileName = file ? file.name.replace(/\.(xlsx|xls)$/, '.csv') : 'data.csv';
+      const fileName = file ? file.name.replace(/\.(xlsx|xls)$/, '_modified.xlsx') : 'data.xlsx';
       link.setAttribute('download', fileName);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred during CSV generation.';
+      const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred during Excel file generation.';
       toast({
         variant: 'destructive',
         title: 'Download Error',
@@ -296,8 +294,8 @@ export default function ExcelConverter() {
   return (
     <Card className="w-full max-w-4xl mx-auto shadow-2xl">
       <CardHeader>
-        <CardTitle className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">Excel to CSV Converter</CardTitle>
-        <CardDescription>อัปโหลดไฟล์ Excel, เลือกคอลัมน์, และดาวน์โหลดเป็นไฟล์ CSV</CardDescription>
+        <CardTitle className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">Excel File Tool</CardTitle>
+        <CardDescription>อัปโหลดไฟล์ Excel, เลือกคอลัมน์, และดาวน์โหลดเป็นไฟล์ Excel ใหม่</CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-6">
@@ -338,7 +336,7 @@ export default function ExcelConverter() {
           <div className="space-y-4 my-4">
             <div>
               <h3 className="text-lg font-semibold mb-2">2. เลือกคอลัมน์</h3>
-              <p className="text-sm text-muted-foreground mb-4">เลือกและจัดเรียงคอลัมน์ที่คุณต้องการให้มีในไฟล์ CSV</p>
+              <p className="text-sm text-muted-foreground mb-4">เลือกและจัดเรียงคอลัมน์ที่คุณต้องการให้มีในไฟล์ Excel</p>
               
               <div className="flex items-center gap-2 mb-4">
                 <DropdownMenu>
@@ -400,12 +398,12 @@ export default function ExcelConverter() {
         )}
       </CardContent>
 
-      {(previewContent || dataForCsv.length > 0) && (
+      {(previewContent || dataForExport.length > 0) && (
         <CardFooter className="bg-muted/30 py-4 px-6 rounded-b-lg">
             <div className="flex w-full justify-center">
-                 <Button onClick={handleDownload} disabled={dataForCsv.length === 0} size="lg">
+                 <Button onClick={handleDownload} disabled={dataForExport.length === 0} size="lg">
                     <Download className="mr-2 h-4 w-4" />
-                    ดาวน์โหลด CSV
+                    ดาวน์โหลด XLSX
                 </Button>
             </div>
         </CardFooter>

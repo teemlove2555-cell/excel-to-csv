@@ -1,10 +1,11 @@
+
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'Excel to CSV Converter',
-  description: 'Upload an Excel file, select columns, and download as CSV.',
+  title: 'Excel File Tool',
+  description: 'Upload an Excel file, select columns, and download a new Excel file.',
 };
 
 export default function RootLayout({
