@@ -109,7 +109,7 @@ const processDataWithFormattedDates = (data: any[]): any[] => {
     });
 };
 
-export default function ExcelConverter() {
+export default function ExcelConverter({ title }: { title?: string }) {
   const [file, setFile] = useState<File | null>(null);
   const [sheetData, setSheetData] = useState<ParsedSheet | null>(null);
   const [selectedHeaders, setSelectedHeaders] = useState<string[]>([]);
@@ -334,7 +334,7 @@ export default function ExcelConverter() {
   return (
     <Card className="w-full max-w-4xl mx-auto shadow-2xl">
       <CardHeader>
-        <CardTitle className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">Excel File Tool</CardTitle>
+        <CardTitle className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">{title || 'Excel File Tool'}</CardTitle>
         <CardDescription>อัปโหลดไฟล์ Excel, เลือกคอลัมน์, และดาวน์โหลดเป็นไฟล์ Excel ใหม่</CardDescription>
       </CardHeader>
 
@@ -455,5 +455,3 @@ export default function ExcelConverter() {
     </Card>
   );
 }
-
-    
