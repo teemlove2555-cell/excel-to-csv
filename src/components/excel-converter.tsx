@@ -163,10 +163,16 @@ export default function ExcelConverter() {
     try {
       const dataWithBlanks = [];
       const firstColumnHeader = selectedHeaders[0];
+      const blankRow = selectedHeaders.reduce((acc, header) => {
+        acc[header] = '';
+        return acc;
+      }, {} as Record<string, any>);
 
       if (!firstColumnHeader) {
          throw new Error("No columns selected for download.");
       }
+
+      dataWithBlanks.push(blankRow);
 
       for (let i = 0; i < dataForCsv.length; i++) {
         const currentRow = dataForCsv[i];
@@ -175,15 +181,12 @@ export default function ExcelConverter() {
         const currentValue = currentRow[firstColumnHeader];
         const nextValue = dataForCsv[i + 1] ? dataForCsv[i + 1][firstColumnHeader] : null;
         
-        // If the next row has a different value in the first column, or if it's the last row
         if (currentValue !== nextValue && nextValue !== null) {
-          const blankRow = selectedHeaders.reduce((acc, header) => {
-            acc[header] = '';
-            return acc;
-          }, {} as Record<string, any>);
           dataWithBlanks.push(blankRow);
         }
       }
+
+      dataWithBlanks.push(blankRow);
 
       const csv = stringify(dataWithBlanks, { header: true });
       const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
