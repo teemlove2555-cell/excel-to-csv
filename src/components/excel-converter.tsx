@@ -162,25 +162,27 @@ export default function ExcelConverter() {
 
     try {
       const dataWithBlanks = [];
-      let lastFirstColValue: any = null;
       const firstColumnHeader = selectedHeaders[0];
 
       if (!firstColumnHeader) {
          throw new Error("No columns selected for download.");
       }
 
-      for (const row of dataForCsv) {
-        const currentFirstColValue = row[firstColumnHeader];
-        if (lastFirstColValue !== null && currentFirstColValue === lastFirstColValue) {
-          // Add a blank row
+      for (let i = 0; i < dataForCsv.length; i++) {
+        const currentRow = dataForCsv[i];
+        dataWithBlanks.push(currentRow);
+
+        const currentValue = currentRow[firstColumnHeader];
+        const nextValue = dataForCsv[i + 1] ? dataForCsv[i + 1][firstColumnHeader] : null;
+        
+        // If the next row has a different value in the first column, or if it's the last row
+        if (currentValue !== nextValue && nextValue !== null) {
           const blankRow = selectedHeaders.reduce((acc, header) => {
             acc[header] = '';
             return acc;
           }, {} as Record<string, any>);
           dataWithBlanks.push(blankRow);
         }
-        dataWithBlanks.push(row);
-        lastFirstColValue = currentFirstColValue;
       }
 
       const csv = stringify(dataWithBlanks, { header: true });
