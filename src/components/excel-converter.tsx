@@ -27,30 +27,43 @@ const formatDateValue = (value: any): string => {
   let date: Date | null = null;
 
   if (typeof value === 'number' && value > 0) {
-    const excelEpoch = new Date(Date.UTC(1899, 11, 30));
-    const jsDate = new Date(excelEpoch.getTime() + value * 86400000);
-    // Further check to avoid misinterpreting numbers as dates
-    if (jsDate.getUTCFullYear() > 1900 && jsDate.getUTCFullYear() < 2100) {
-       date = jsDate;
+    // Check if it's a valid Excel serial date number
+    if (value > 25569) { // Excel serial number for 1970-01-01
+        const excelEpoch = new Date(Date.UTC(1899, 11, 30));
+        const jsDate = new Date(excelEpoch.getTime() + (value - 1) * 86400000);
+         if (jsDate.getUTCFullYear() > 1900 && jsDate.getUTCFullYear() < 2100) {
+           date = jsDate;
+        }
     }
   } else if (value instanceof Date) {
     if (isValid(value)) {
       date = value;
     }
   } else if (typeof value === 'string') {
-    const isoAttempt = parseISO(value);
+    // Attempt to remove time part first for formats like '2025-07-01 01:01'
+    const dateStringOnly = value.split(' ')[0];
+    let isoAttempt = parseISO(dateStringOnly);
+
     if (isValid(isoAttempt)) {
       date = isoAttempt;
     } else {
+        isoAttempt = parseISO(value);
+        if (isValid(isoAttempt)) {
+            date = isoAttempt;
+        }
+    }
+
+    if (!date) {
       const otherFormats = [
-          'yyyy-MM-dd HH:mm:ss', 
-          'MM/dd/yyyy HH:mm:ss',
-          'yyyy-MM-dd HH:mm',
+          'yyyy-MM-dd',
           'MM/dd/yyyy', 
           'M/d/yy',
           'dd/MM/yyyy',
           'dd-MM-yyyy',
           'd/M/yyyy',
+          'yyyy-MM-dd HH:mm:ss', 
+          'MM/dd/yyyy HH:mm:ss',
+          'yyyy-MM-dd HH:mm',
       ];
       for (const fmt of otherFormats) {
         const parsed = parse(value, fmt, new Date());
@@ -70,7 +83,8 @@ const processDataWithFormattedDates = (data: any[]): any[] => {
     return data.map(row => {
         const newRow: Record<string, any> = {};
         for (const key in row) {
-            if (key.toLowerCase().includes('date')) {
+            // A simple heuristic to identify date columns
+            if (key.toLowerCase().includes('date') || (row[key] instanceof Date)) {
                 newRow[key] = formatDateValue(row[key]);
             } else {
                 newRow[key] = row[key];
