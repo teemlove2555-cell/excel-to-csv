@@ -4,6 +4,6 @@ export default function HsPage() {
   return (
     <main className="w-full">
       <ExcelConverter />
-    </main>
+    main>
   );
 }
