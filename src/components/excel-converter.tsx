@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from 'react';
 import { useState, useRef, useCallback, useMemo } from 'react';
 import * as xlsx from 'xlsx';
 import { stringify } from 'csv-stringify/sync';
@@ -120,11 +121,8 @@ export default function ExcelConverter() {
 
   const handleGeneratePreview = useCallback(() => {
     if (!sheetData || selectedHeaders.length === 0) {
-      toast({
-        variant: "destructive",
-        title: "Selection Required",
-        description: "Please select at least one column to preview.",
-      });
+      setPreviewContent('');
+      setDataForCsv([]);
       return;
     }
 
@@ -132,7 +130,6 @@ export default function ExcelConverter() {
     setPreviewContent('');
     setError(null);
 
-    // Filter data on client for reliable CSV download
     const filteredForCsv = sheetData.data.map(row => 
         selectedHeaders.reduce((acc, header) => {
             if (row[header] !== undefined) {
@@ -148,7 +145,7 @@ export default function ExcelConverter() {
 
     setIsLoading('idle');
 
-  }, [sheetData, selectedHeaders, toast]);
+  }, [sheetData, selectedHeaders]);
 
   const handleDownload = () => {
     if (dataForCsv.length === 0) {
@@ -172,8 +169,6 @@ export default function ExcelConverter() {
          throw new Error("No columns selected for download.");
       }
 
-      dataWithBlanks.push(blankRow);
-
       for (let i = 0; i < dataForCsv.length; i++) {
         const currentRow = dataForCsv[i];
         dataWithBlanks.push(currentRow);
@@ -185,9 +180,7 @@ export default function ExcelConverter() {
           dataWithBlanks.push(blankRow);
         }
       }
-
-      dataWithBlanks.push(blankRow);
-
+      
       const csv = stringify(dataWithBlanks, { header: true });
       const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
@@ -207,11 +200,27 @@ export default function ExcelConverter() {
       });
     }
   };
+  
+  const moveHeader = (header: string, direction: 'left' | 'right') => {
+    const index = selectedHeaders.indexOf(header);
+    if (index === -1) return;
+
+    const newIndex = direction === 'left' ? index - 1 : index + 1;
+    if (newIndex < 0 || newIndex >= selectedHeaders.length) return;
+
+    const newHeaders = [...selectedHeaders];
+    [newHeaders[index], newHeaders[newIndex]] = [newHeaders[newIndex], newHeaders[index]];
+    setSelectedHeaders(newHeaders);
+  };
 
   const availableHeaders = useMemo(() => {
     if (!sheetData) return [];
     return sheetData.headers.filter(h => !selectedHeaders.includes(h));
   }, [sheetData, selectedHeaders]);
+
+  React.useEffect(() => {
+    handleGeneratePreview();
+  }, [selectedHeaders, handleGeneratePreview]);
 
   return (
     <Card className="w-full max-w-4xl mx-auto shadow-2xl">
@@ -255,11 +264,11 @@ export default function ExcelConverter() {
         )}
 
         {sheetData && (
-          <>
+          <div className="space-y-4">
             <Separator />
             <div>
               <h3 className="text-lg font-semibold mb-2">2. เลือกคอลัมน์</h3>
-              <p className="text-sm text-muted-foreground mb-4">เลือกคอลัมน์ที่คุณต้องการให้มีในไฟล์ CSV</p>
+              <p className="text-sm text-muted-foreground mb-4">เลือกและจัดเรียงคอลัมน์ที่คุณต้องการให้มีในไฟล์ CSV</p>
               
               <div className="flex items-center gap-2 mb-4">
                 <DropdownMenu>
@@ -269,10 +278,10 @@ export default function ExcelConverter() {
                       เพิ่มคอลัมน์
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent>
+                  <DropdownMenuContent className="w-56">
                     <ScrollArea className="h-72">
                       {availableHeaders.map(header => (
-                        <DropdownMenuItem key={header} onSelect={() => handleToggleHeader(header)}>
+                        <DropdownMenuItem key={header} onSelect={(e) => { e.preventDefault(); handleToggleHeader(header); }}>
                           {header}
                         </DropdownMenuItem>
                       ))}
@@ -284,9 +293,15 @@ export default function ExcelConverter() {
 
               <div className="p-4 border rounded-md min-h-[100px]">
                 <div className="flex flex-wrap gap-2">
-                  {selectedHeaders.map(header => (
-                    <Badge key={header} variant="secondary" className="text-base py-1 px-3">
-                      {header}
+                  {selectedHeaders.map((header, index) => (
+                    <Badge key={header} variant="secondary" className="text-base py-1 px-3 flex items-center gap-2">
+                       <button onClick={() => moveHeader(header, 'left')} disabled={index === 0} className="disabled:opacity-50">
+                         &#x25C0;
+                       </button>
+                      <span>{header}</span>
+                      <button onClick={() => moveHeader(header, 'right')} disabled={index === selectedHeaders.length - 1} className="disabled:opacity-50">
+                         &#x25B6;
+                       </button>
                       <button onClick={() => handleToggleHeader(header)} className="ml-2 rounded-full outline-none ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2">
                         <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
                       </button>
@@ -298,21 +313,14 @@ export default function ExcelConverter() {
                 </div>
               </div>
             </div>
-
-            <div className="flex justify-center">
-                 <Button onClick={handleGeneratePreview} disabled={isLoading === 'generating' || selectedHeaders.length === 0} size="lg">
-                    {isLoading === 'generating' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Table className="mr-2 h-4 w-4" />}
-                    {isLoading === 'generating' ? 'กำลังสร้าง...' : 'สร้างตัวอย่าง'}
-                </Button>
-            </div>
-          </>
+          </div>
         )}
 
         {previewContent && (
             <>
                 <Separator />
                 <div>
-                    <h3 className="text-lg font-semibold mb-2">3. ตัวอย่างข้อมูล</h3>
+                    <h3 className="text-lg font-semibold mb-2 mt-4">3. ตัวอย่างข้อมูล</h3>
                     <p className="text-sm text-muted-foreground mb-4">นี่คือตัวอย่างข้อมูลที่คุณเลือก (สูงสุด 10 แถว)</p>
                     <ScrollArea className="h-64 border rounded-md">
                         <div className="p-1 preview-table" dangerouslySetInnerHTML={{ __html: previewContent }} />
