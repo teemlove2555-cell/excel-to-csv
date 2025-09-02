@@ -31,7 +31,7 @@ export default function AdminLayout({
             <SidebarMenuItem>
               <SidebarMenuButton href="/admin" isActive>
                 <Home />
-                Converter
+                Excel Converter
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
