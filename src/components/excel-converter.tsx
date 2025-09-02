@@ -418,7 +418,7 @@ export default function ExcelConverter() {
       {(previewContent || dataForExport.length > 0) && (
         <CardFooter className="bg-muted/30 py-4 px-6 rounded-b-lg">
             <div className="flex w-full justify-center">
-                 <Button onClick={handleDownload} disabled={dataForExport.length === 0} size="lg">
+                 <Button onClick={handleDownload} disabled={dataForExport.length === 0} size="lg" variant="success">
                     <Download className="mr-2 h-4 w-4" />
                     ดาวน์โหลด XLSX
                 </Button>
