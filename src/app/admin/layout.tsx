@@ -17,18 +17,18 @@ import { usePathname } from 'next/navigation';
 
 const menuItems = [
   { href: '/admin', label: 'Excel Converter', icon: Home },
-  { href: '/admin/hs', label: 'HS', icon: FileSpreadsheet },
-  { href: '/admin/iv', label: 'IV', icon: FileSpreadsheet },
-  { href: '/admin/hp', label: 'HP', icon: FileSpreadsheet },
-  { href: '/admin/rr', label: 'RR', icon: FileSpreadsheet },
-  { href: '/admin/re', label: 'RE', icon: FileSpreadsheet },
-  { href: '/admin/ps', label: 'PS', icon: FileSpreadsheet },
-  { href: '/admin/oe', label: 'OE', icon: FileSpreadsheet },
-  { href: '/admin/oest', label: 'OEST', icon: FileSpreadsheet },
-  { href: '/admin/hsst', label: 'HSST', icon: FileSpreadsheet },
-  { href: '/admin/ivst', label: 'IVST', icon: FileSpreadsheet },
-  { href: '/admin/hpst', label: 'HPST', icon: FileSpreadsheet },
-  { href: '/admin/rrst', label: 'RRST', icon: FileSpreadsheet },
+  { href: '/admin/hs', label: 'HS ขาย', icon: FileSpreadsheet },
+  { href: '/admin/iv', label: 'IV ขายเชื่อ', icon: FileSpreadsheet },
+  { href: '/admin/hp', label: 'HP ซื้อสด', icon: FileSpreadsheet },
+  { href: '/admin/rr', label: 'RR ซื้อเชื่อ', icon: FileSpreadsheet },
+  { href: '/admin/re', label: 'RE รับชำระหนี้', icon: FileSpreadsheet },
+  { href: '/admin/ps', label: 'PS จ่ายชำระหนี้', icon: FileSpreadsheet },
+  { href: '/admin/oe', label: 'OE ค่าใช้จ่าย', icon: FileSpreadsheet },
+  { href: '/admin/oest', label: 'OEST ค่าใช้จ่ายหลายรายการ', icon: FileSpreadsheet },
+  { href: '/admin/hsst', label: 'HSST ขายสดหลายรายการ', icon: FileSpreadsheet },
+  { href: '/admin/ivst', label: 'IVST ขายเชื่อ หลายรายการ', icon: FileSpreadsheet },
+  { href: '/admin/hpst', label: 'HPST ซื้อสดหลายรายการ', icon: FileSpreadsheet },
+  { href: '/admin/rrst', label: 'RRST ซื้อเชื่อหลายรายการ', icon: FileSpreadsheet },
 ];
 
 export default function AdminLayout({
