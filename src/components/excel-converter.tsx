@@ -151,33 +151,55 @@ export default function ExcelConverter() {
   }, [sheetData, selectedHeaders, toast]);
 
   const handleDownload = () => {
-    if(dataForCsv.length === 0) {
-        toast({
-            variant: "destructive",
-            title: "No Data",
-            description: "There is no data to download.",
-        });
-        return;
+    if (dataForCsv.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'No Data',
+        description: 'There is no data to download.',
+      });
+      return;
     }
-    
+
     try {
-        const csv = stringify(dataForCsv, { header: true });
-        const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        const url = URL.createObjectURL(blob);
-        link.setAttribute('href', url);
-        const fileName = file ? file.name.replace(/\.(xlsx|xls)$/, '.csv') : 'data.csv';
-        link.setAttribute('download', fileName);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+      const dataWithBlanks = [];
+      let lastFirstColValue: any = null;
+      const firstColumnHeader = selectedHeaders[0];
+
+      if (!firstColumnHeader) {
+         throw new Error("No columns selected for download.");
+      }
+
+      for (const row of dataForCsv) {
+        const currentFirstColValue = row[firstColumnHeader];
+        if (lastFirstColValue !== null && currentFirstColValue === lastFirstColValue) {
+          // Add a blank row
+          const blankRow = selectedHeaders.reduce((acc, header) => {
+            acc[header] = '';
+            return acc;
+          }, {} as Record<string, any>);
+          dataWithBlanks.push(blankRow);
+        }
+        dataWithBlanks.push(row);
+        lastFirstColValue = currentFirstColValue;
+      }
+
+      const csv = stringify(dataWithBlanks, { header: true });
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      const fileName = file ? file.name.replace(/\.(xlsx|xls)$/, '.csv') : 'data.csv';
+      link.setAttribute('download', fileName);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
     } catch (err) {
-        const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during CSV generation.";
-        toast({
-            variant: "destructive",
-            title: "Download Error",
-            description: errorMessage,
-        });
+      const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred during CSV generation.';
+      toast({
+        variant: 'destructive',
+        title: 'Download Error',
+        description: errorMessage,
+      });
     }
   };
 
