@@ -20,8 +20,8 @@ export default function AppointmentsPage() {
               เรียน คุณ <span className="font-semibold text-primary">{item.name}</span>
             </p>
             <p className="mt-2 text-muted-foreground">
-              ขอแจ้งให้ทราบว่าการนัดหมายครั้งต่อไปคือวันที่ <span className="font-medium text-blue-600">{item.appointmentDate}</span>
-              {' '}เวลา <span className="font-medium text-blue-600">{item.appointmentTime}</span> น.
+              ขอแจ้งให้ทราบว่าการนัดหมายครั้งต่อไปคือวันที่ <span className="font-medium text-primary">{item.appointmentDate}</span>
+              {' '}เวลา <span className="font-medium text-primary">{item.appointmentTime}</span> น.
             </p>
           </div>
         ))}
