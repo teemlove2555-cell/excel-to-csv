@@ -34,12 +34,12 @@ const formatDateValue = (value: any): string => {
     } 
     // It's an Excel serial date number
     else if (typeof value === 'number' && value > 0) {
-        if (value > 25569) { // Excel serial number for 1970-01-01
-            const excelEpoch = new Date(Date.UTC(1899, 11, 30));
-            const jsDate = new Date(excelEpoch.getTime() + (value - 1) * 86400000);
-            if (isValid(jsDate) && jsDate.getUTCFullYear() > 1900 && jsDate.getUTCFullYear() < 2100) {
-                date = jsDate;
-            }
+        // Excel serial number for 1900-01-01 is 1.
+        // Javascript's epoch is 1970-01-01, which is 25569 days after Excel's.
+        const excelEpoch = new Date(Date.UTC(1899, 11, 30));
+        const jsDate = new Date(excelEpoch.getTime() + value * 86400000);
+        if (isValid(jsDate) && jsDate.getUTCFullYear() > 1899 && jsDate.getUTCFullYear() < 2200) {
+             date = jsDate;
         }
     } 
     // It's a string that needs parsing
@@ -151,7 +151,7 @@ export default function ExcelConverter() {
         const firstSheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[firstSheetName];
         
-        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { raw: false });
+        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { raw: false, defval: '' });
 
         if (jsonData.length === 0) {
             throw new Error("The selected sheet is empty.");
@@ -373,7 +373,7 @@ export default function ExcelConverter() {
                     </ScrollArea>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <Button variant="outline" onClick={() => setSelectedHeaders([])}>ล้างทั้งหมด</Button>
+                <Button variant="destructive" onClick={() => setSelectedHeaders([])}>ล้างทั้งหมด</Button>
               </div>
 
               <div className="p-4 border rounded-md min-h-[100px]">
