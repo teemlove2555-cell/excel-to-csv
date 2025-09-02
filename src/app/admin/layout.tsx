@@ -12,7 +12,7 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { FileSpreadsheet, Home } from 'lucide-react';
+import { FileSpreadsheet, Home, ClipboardList } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
 const menuItems = [
@@ -29,6 +29,7 @@ const menuItems = [
   { href: '/admin/ivst', label: 'IVST ขายเชื่อ หลายรายการ', icon: FileSpreadsheet },
   { href: '/admin/hpst', label: 'HPST ซื้อสดหลายรายการ', icon: FileSpreadsheet },
   { href: '/admin/rrst', label: 'RRST ซื้อเชื่อหลายรายการ', icon: FileSpreadsheet },
+  { href: '/admin/ad-report', label: 'AD Report', icon: ClipboardList },
 ];
 
 export default function AdminLayout({
