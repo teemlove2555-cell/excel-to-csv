@@ -160,7 +160,10 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
           effectiveDelimiter = '\n';
       } else if (delimiter ==='\\t') {
           effectiveDelimiter = '\t';
+      } else if (delimiter === 'character') {
+          effectiveDelimiter = '';
       }
+
 
       let maxNewColumns = 0;
       const processedData = originalSheet.data.map(row => {
@@ -341,6 +344,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
                         <SelectItem value={'\\n'}>ขึ้นบรรทัดใหม่ (\\n)</SelectItem>
                         <SelectItem value={'\\t'}>แท็บ (\\t)</SelectItem>
                         <SelectItem value={' '}>ช่องว่าง (Space)</SelectItem>
+                        <SelectItem value={'character'}>แบ่งทุกตัวอักษร (Each Character)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
