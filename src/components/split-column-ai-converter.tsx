@@ -85,14 +85,13 @@ export default function SplitColumnAiConverter({ title }: { title?: string }) {
         const firstSheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[firstSheetName];
         
-        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+        // This is a crucial change. We convert the sheet to CSV with a TAB delimiter (TSV).
+        // This preserves spacing within cells while providing a consistent delimiter for the AI.
+        const rawText = xlsx.utils.sheet_to_csv(worksheet, { FS: "\t", RS: "\n" });
 
-        if (jsonData.length < 1) {
-            throw new Error("The selected sheet is empty.");
+        if (!rawText.trim()) {
+            throw new Error("The selected sheet is empty or contains no processable data.");
         }
-        
-        // This is a workaround to get raw text content to pass to the AI
-        const rawText = xlsx.utils.sheet_to_csv(worksheet, { FS: "\t" });
 
         setOriginalSheet({ data: [rawText], headers: ['RawData'] });
         
@@ -288,3 +287,5 @@ export default function SplitColumnAiConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
+    
