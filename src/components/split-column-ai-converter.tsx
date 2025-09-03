@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from 'react';
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, useEffect } from 'react';
 import * as xlsx from 'xlsx';
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -142,13 +142,9 @@ export default function SplitColumnAiConverter({ title }: { title?: string }) {
     }
   };
 
-  const handleProcess = async () => {
-    if (!originalSheet || !columnToSplit) {
-      toast({
-        variant: "destructive",
-        title: "Processing Error",
-        description: "Please select a file and a column to split.",
-      });
+  const handleProcess = async (sheet: ParsedSheet, colToSplit: string) => {
+    if (!sheet || !colToSplit) {
+      // Don't toast here, as this can be called automatically
       return;
     }
     
@@ -157,8 +153,14 @@ export default function SplitColumnAiConverter({ title }: { title?: string }) {
     setError(null);
 
     try {
-      const rawData = stringify(originalSheet.data, { header: true });
-      const query = `Split the column "${columnToSplit}" by the delimiter "${delimiter || 'auto-detect based on content, considering spaces and newlines'}". Also handle consecutive spaces and empty values between delimiters.`;
+      // Create a full representation of the data, including headers, as a string.
+      // This is crucial for the AI to understand the structure.
+      const dataWithHeader = [sheet.headers, ...sheet.data.map(row => sheet.headers.map(h => row[h]))];
+      const rawData = stringify(dataWithHeader, {
+         delimiter: '\t', // Use tab as a clear delimiter for stringify
+         quoted: false, // Don't add extra quotes
+      });
+      const query = `The user wants to split the data based on whitespace delimiters (spaces, tabs, newlines). The headers are in the first row.`;
       
       const result = await filterExcelDataWithLlm({ rawData, query });
 
@@ -176,6 +178,14 @@ export default function SplitColumnAiConverter({ title }: { title?: string }) {
       setIsLoading('idle');
     }
   };
+  
+  useEffect(() => {
+    if (originalSheet && columnToSplit) {
+      handleProcess(originalSheet, columnToSplit);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [originalSheet, columnToSplit]);
+
 
   const originalPreviewContent = useMemo(() => {
     if (!originalSheet) return '';
@@ -276,50 +286,19 @@ export default function SplitColumnAiConverter({ title }: { title?: string }) {
                 </ScrollArea>
             </div>
         )}
-
-        {originalSheet && (
-          <div className="space-y-4 my-4">
-            <div>
-              <h3 className="text-lg font-semibold mb-2">2. ตั้งค่าการแยกคอลัมน์ด้วย AI</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-md">
-                  <div className="space-y-2">
-                    <Label htmlFor="column-to-split">เลือกคอลัมน์ที่จะแยก</Label>
-                    <Select value={columnToSplit} onValueChange={setColumnToSplit}>
-                      <SelectTrigger id="column-to-split">
-                        <SelectValue placeholder="เลือกคอลัมน์" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {originalSheet.headers.map((header, index) => (
-                          <SelectItem key={`${header}-${index}`} value={header}>{header}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="delimiter">ระบุตัวคั่น (ไม่บังคับ)</Label>
-                    <Input 
-                      id="delimiter" 
-                      value={delimiter}
-                      onChange={(e) => setDelimiter(e.target.value)}
-                      placeholder="ปล่อยว่างเพื่อให้ AI ตัดสินใจ"
-                    />
-                     <p className="text-xs text-muted-foreground">AI จะพยายามตรวจจับอัตโนมัติหากปล่อยว่าง</p>
-                  </div>
-                  <div className="flex items-end">
-                    <Button onClick={handleProcess} disabled={isLoading !== 'idle'} className="w-full">
-                      {isLoading === 'processing' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <BrainCircuit className="mr-2 h-4 w-4" />}
-                      ประมวลผลด้วย AI
-                    </Button>
-                  </div>
-              </div>
-            </div>
-          </div>
-        )}
         
-        {processedSheet && processedPreviewContent && (
+        {isLoading === 'processing' && (
+            <div className="flex flex-col items-center justify-center p-8 space-y-4">
+              <Loader2 className="w-12 h-12 text-primary animate-spin" />
+              <p className="text-lg font-semibold text-muted-foreground">กำลังประมวลผลด้วย AI...</p>
+              <p className="text-sm text-muted-foreground">กรุณารอสักครู่ ระบบกำลังแยกคอลัมน์ข้อมูลของคุณ</p>
+            </div>
+        )}
+
+        {processedSheet && processedPreviewContent && isLoading !== 'processing' && (
             <>
                 <div>
-                    <h3 className="text-lg font-semibold mb-2 mt-4">3. ตัวอย่างข้อมูลที่ประมวลผลแล้ว</h3>
+                    <h3 className="text-lg font-semibold mb-2 mt-4">2. ตัวอย่างข้อมูลที่ประมวลผลแล้ว</h3>
                     <p className="text-sm text-muted-foreground mb-4">นี่คือผลลัพธ์จาก AI (สูงสุด 10 แถว)</p>
                     <ScrollArea className="h-64 border rounded-md">
                         <div className="p-1 preview-table" dangerouslySetInnerHTML={{ __html: processedPreviewContent }} />
@@ -329,7 +308,7 @@ export default function SplitColumnAiConverter({ title }: { title?: string }) {
         )}
       </CardContent>
 
-      {(processedSheet && processedSheet.data.length > 0) && (
+      {(processedSheet && processedSheet.data.length > 0 && isLoading !== 'processing') && (
         <CardFooter className="bg-muted/30 py-4 px-6 rounded-b-lg">
             <div className="flex w-full justify-center">
                  <Button onClick={handleDownload} disabled={processedSheet.data.length === 0} size="lg" variant="success">
