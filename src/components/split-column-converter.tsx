@@ -82,7 +82,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
         
         let workbook;
         if (selectedFile.name.endsWith('.csv')) {
-            const csvData = typeof fileContent === 'string' ? fileContent : new TextDecoder().decode(fileContent as ArrayBuffer);
+            const csvData = typeof fileContent === 'string' ? fileContent : new TextDecoder('utf-8').decode(fileContent as ArrayBuffer);
             workbook = xlsx.read(csvData, { type: 'string' });
         } else {
             workbook = xlsx.read(fileContent as ArrayBuffer, { type: 'array' });
@@ -134,7 +134,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     };
 
     if (selectedFile.name.endsWith('.csv')) {
-        reader.readAsText(selectedFile);
+        reader.readAsText(selectedFile, 'UTF-8');
     } else {
         reader.readAsArrayBuffer(selectedFile);
     }
