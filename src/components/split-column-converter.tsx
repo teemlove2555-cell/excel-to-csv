@@ -303,7 +303,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
             </div>
         )}
         
-        {originalSheet && !processedSheet && originalPreviewContent && (
+        {originalSheet && originalPreviewContent && (
              <div>
                 <h3 className="text-lg font-semibold mb-2 mt-4">ตัวอย่างข้อมูลดิบ</h3>
                 <p className="text-sm text-muted-foreground mb-4">นี่คือตัวอย่างข้อมูลจากไฟล์ที่คุณอัปโหลด (สูงสุด 10 แถว)</p>
