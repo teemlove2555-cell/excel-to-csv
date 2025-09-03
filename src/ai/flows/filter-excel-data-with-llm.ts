@@ -36,15 +36,14 @@ const prompt = ai.definePrompt({
   name: 'filterExcelDataPrompt',
   input: { schema: FilterExcelDataInputSchema },
   output: { schema: FilterExcelDataOutputSchema },
-  prompt: `You are an expert data processor. Your task is to process the given raw data based on the user's query.
-The user wants to split a single string of text, where words are separated by one or more spaces, into multiple distinct columns.
+  prompt: `You are a data processing expert. Your task is to process raw data by splitting a single string in each row into multiple columns. The strings are delimited by whitespace, which can be a mix of spaces and tabs.
 
-CRITICAL INSTRUCTIONS:
-1.  **Split by Space**: Each row of the input data contains a single string. You must parse this string and split it into multiple values using one or more spaces as the delimiter. Each resulting word or value becomes a separate column.
-2.  **Generate Headers from First Row**: The very first row of the raw data is the source for the headers. You must split this first row's string by spaces to create the headers for the new columns. For example, if the first row is "รหัส รายละเอียด หน่วยนับ", the output headers must be ["รหัส", "รายละเอียด", "หน่วยนับ"].
-3.  **Process Data Rows**: For all subsequent rows, you must split the string in the same way (by spaces) and map the resulting values to the headers you generated. Ensure each output data row is an object where keys are the headers and values are the corresponding split parts of the string.
-4.  **Handle Varying Spaces**: Treat multiple consecutive spaces as a single delimiter. For example, 'value1  value2' should be split into 'value1' and 'value2'.
-5.  **Maintain Column Count**: Every row in the final output data array must have the same number of columns as defined by the headers. If a row has fewer parts after splitting than there are headers, you must pad the remaining columns with empty strings ('').
+CRITICAL INSTRUCTIONS: You must follow these rules exactly.
+1.  **Analyze Delimiters**: The input data uses a combination of spaces and tabs as delimiters. Any sequence of one or more whitespace characters (spaces, tabs, newlines) should be treated as a SINGLE delimiter.
+2.  **Generate Headers from First Row**: The very first row of the raw data MUST be used to generate the column headers. Split the string in the first row by any whitespace sequence. For example, if the first row is "รหัส รายละเอียด หน่วยนับ", the output headers MUST be ["รหัส", "รายละเอียด", "หน่วยนับ"].
+3.  **Process Data Rows**: For every subsequent row, you must split the string by any whitespace sequence in the same way. The resulting values must be mapped to the headers generated from the first row. Each output data row must be an object where keys are the headers and values are the corresponding split parts of the string.
+4.  **Handle Empty Fields**: If a row's string results in empty fields between delimiters (e.g., from multiple consecutive tab characters which might be interpreted as empty fields in some contexts), you must still preserve the column structure. However, the primary rule is to split by any sequence of whitespace. For example 'A  B' is two columns. 'A		B' is also two columns.
+5.  **Maintain Column Count**: Every row in the final output data array must have the same number of columns as defined by the headers. If a row has fewer parts after splitting than there are headers, you must pad the remaining columns with empty strings (''). If it has more parts, truncate the extra parts. The number of headers from the first row dictates the final column count.
 
 User Query: {{{query}}}
 
