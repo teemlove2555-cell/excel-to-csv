@@ -320,7 +320,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
           <div className="space-y-4 my-4">
             <div>
               <h3 className="text-lg font-semibold mb-2">2. ตั้งค่าการแยกคอลัมน์</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-md">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 border rounded-md">
                   <div className="space-y-2">
                     <Label htmlFor="column-to-split">เลือกคอลัมน์ที่จะแยก</Label>
                     <Select value={columnToSplit} onValueChange={setColumnToSplit}>
@@ -331,20 +331,6 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
                         {originalSheet.headers.map((header, index) => (
                           <SelectItem key={`${header}-${index}`} value={header}>{header}</SelectItem>
                         ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="delimiter">เลือกตัวคั่น</Label>
-                    <Select value={delimiter} onValueChange={setDelimiter}>
-                      <SelectTrigger id="delimiter">
-                        <SelectValue placeholder="เลือกตัวคั่น" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={'\\n'}>ขึ้นบรรทัดใหม่ (\\n)</SelectItem>
-                        <SelectItem value={'\\t'}>แท็บ (\\t)</SelectItem>
-                        <SelectItem value={' '}>ช่องว่าง (Space)</SelectItem>
-                        <SelectItem value={'character'}>แบ่งทุกตัวอักษร (Each Character)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -385,3 +371,5 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
+    
