@@ -19,6 +19,7 @@ import { usePathname } from 'next/navigation';
 const menuItems = [
   { href: '/admin', label: 'Excel Converter', icon: Home },
   { href: '/admin/hs', label: 'แยกคอลัมน์', icon: FileSpreadsheet },
+  { href: '/admin/split-column-ai', label: 'แยกคอลัมน์ (AI)', icon: FileSpreadsheet },
   { href: '/admin/iv', label: 'IV ขายเชื่อ', icon: FileSpreadsheet },
   { href: '/admin/hp', label: 'HP ซื้อสด', icon: FileSpreadsheet },
   { href: '/admin/rr', label: 'RR ซื้อเชื่อ', icon: FileSpreadsheet },
