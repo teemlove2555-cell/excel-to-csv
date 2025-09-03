@@ -294,8 +294,8 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
                         <SelectValue placeholder="เลือกคอลัมน์" />
                       </SelectTrigger>
                       <SelectContent>
-                        {originalSheet.headers.map(header => (
-                          <SelectItem key={header} value={header}>{header}</SelectItem>
+                        {originalSheet.headers.map((header, index) => (
+                          <SelectItem key={`${header}-${index}`} value={header}>{header}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
