@@ -39,9 +39,13 @@ const prompt = ai.definePrompt({
   prompt: `You are an expert data processor. Your task is to process the given raw data based on the user's query.
 The user wants to split a column into multiple new columns.
 You need to identify the column to split and the delimiter from the user's query.
-If the query does not specify, assume the delimiter is a newline character ('\\n').
-Handle multiple spaces or empty values as valid separators.
-Return the new headers and the processed data.
+
+CRITICAL INSTRUCTIONS:
+1.  **Handle Empty Values**: If there are consecutive delimiters (e.g., 'value1,,value3'), treat the content between them as an empty string and create a separate column for it.
+2.  **Handle Spaces**: Treat multiple spaces around a delimiter as a single delimiter. Do not treat spaces as delimiters themselves unless explicitly told to. Preserve leading/trailing spaces within the actual data values if they are not part of the delimiter sequence. For example, if splitting by ',', ' apple , banana ' should result in two columns: ' apple ' and ' banana '.
+3.  **Automatic Delimiter**: If the query does not specify a delimiter, assume the delimiter is a newline character ('\\n').
+
+Return the new headers (the original column name that was split should be replaced by the new split column names) and the processed data.
 
 User Query: {{{query}}}
 
