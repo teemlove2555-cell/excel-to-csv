@@ -12,6 +12,8 @@ import { Upload, FileCheck2, Loader2, Download, X, Settings, BrainCircuit } from
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { filterExcelDataWithLlm } from '@/ai/flows/filter-excel-data-with-llm';
+import {stringify} from 'csv-stringify/sync';
+
 
 type ParsedSheet = {
   data: any[];
@@ -78,18 +80,12 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
             throw new Error("Could not read file content.");
         }
         
-        let workbook;
-        if (selectedFile.name.endsWith('.csv')) {
-            const csvData = typeof fileContent === 'string' ? fileContent : new TextDecoder('utf-8').decode(fileContent as ArrayBuffer);
-            workbook = xlsx.read(csvData, { type: 'string' });
-        } else {
-            workbook = xlsx.read(fileContent as ArrayBuffer, { type: 'array' });
-        }
+        const workbook = xlsx.read(fileContent, { type: 'array' });
         
         const firstSheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[firstSheetName];
         
-        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+        const jsonData: any[][] = xlsx.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
 
         if (jsonData.length < 1) {
             throw new Error("The selected sheet is empty.");
@@ -130,12 +126,8 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
         });
         resetState();
     };
-
-    if (selectedFile.name.endsWith('.csv')) {
-        reader.readAsText(selectedFile, 'UTF-8');
-    } else {
-        reader.readAsArrayBuffer(selectedFile);
-    }
+    
+    reader.readAsArrayBuffer(selectedFile);
   };
 
   const handleProcess = async () => {
@@ -153,37 +145,18 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     setError(null);
 
     try {
-      // 1. Convert the data from the selected column into a single raw string
-      const rawData = originalSheet.data.map(row => row[columnToSplit]).join('\n');
+      // 1. Convert the entire sheet data to a TSV string to preserve structure
+      const allDataForTsv = [originalSheet.headers, ...originalSheet.data.map(row => originalSheet.headers.map(h => row[h]))];
+      const rawData = stringify(allDataForTsv, { delimiter: '\t' });
       
       // 2. Create a query for the AI
-      const query = `The user wants to split the data from the provided column text. The data is separated by whitespace (spaces, tabs). The headers should be generated from the first line of the data.`;
+      const query = `The user wants to split the column named "${columnToSplit}". Use the content of this column to generate new columns. The rest of the columns should be preserved.`;
 
       // 3. Call the AI flow
       const result = await filterExcelDataWithLlm({ rawData, query });
 
-      // 4. Merge the results back with the original data
-      const finalData = originalSheet.data.map((originalRow, index) => {
-        const processedRow = result.data[index] || {};
-        const newRow: {[key: string]: any} = {};
-        
-        originalSheet.headers.forEach(header => {
-          if (header !== columnToSplit) {
-            newRow[header] = originalRow[header];
-          }
-        });
-
-        // Add the new processed columns
-        Object.assign(newRow, processedRow);
-        
-        return newRow;
-      });
-
-      // 5. Create new headers
-      const originalHeaders = originalSheet.headers.filter(h => h !== columnToSplit);
-      const newHeaders = [...originalHeaders, ...result.headers];
-
-      setProcessedSheet({ data: finalData, headers: newHeaders });
+      // 4. Set the processed sheet from the AI's direct output
+      setProcessedSheet({ data: result.data, headers: result.headers });
 
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during AI processing.";
