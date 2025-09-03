@@ -52,11 +52,11 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     const selectedFile = event.target.files?.[0];
     if (!selectedFile) return;
 
-    if (!selectedFile.name.match(/\.(xlsx|xls)$/)) {
+    if (!selectedFile.name.match(/\.(xlsx|xls|csv)$/)) {
         toast({
             variant: "destructive",
             title: "Invalid File Type",
-            description: "Please upload a valid Excel file (.xlsx or .xls).",
+            description: "Please upload a valid Excel or CSV file (.xlsx, .xls, .csv).",
         });
         return;
     }
@@ -68,8 +68,19 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
-        const data = new Uint8Array(e.target?.result as ArrayBuffer);
-        const workbook = xlsx.read(data, { type: 'array' });
+        const fileContent = e.target?.result;
+        if (!fileContent) {
+            throw new Error("Could not read file content.");
+        }
+        
+        let workbook;
+        if (selectedFile.name.endsWith('.csv')) {
+            const csvData = typeof fileContent === 'string' ? fileContent : new TextDecoder().decode(fileContent as ArrayBuffer);
+            workbook = xlsx.read(csvData, { type: 'string' });
+        } else {
+            workbook = xlsx.read(fileContent as ArrayBuffer, { type: 'array' });
+        }
+        
         const firstSheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[firstSheetName];
         
@@ -79,7 +90,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
             throw new Error("The selected sheet is empty.");
         }
         
-        const headers: string[] = jsonData[0];
+        const headers: string[] = jsonData[0].map(String);
         const dataRows = jsonData.slice(1).map(rowArray => {
           const row: {[key: string]: any} = {};
           headers.forEach((header, index) => {
@@ -114,7 +125,12 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
         });
         resetState();
     };
-    reader.readAsArrayBuffer(selectedFile);
+
+    if (selectedFile.name.endsWith('.csv')) {
+        reader.readAsText(selectedFile);
+    } else {
+        reader.readAsArrayBuffer(selectedFile);
+    }
   };
 
   const handleProcess = () => {
@@ -226,7 +242,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
       link.setAttribute('href', url);
-      const fileName = file ? file.name.replace(/\.(xlsx|xls)$/, '_split.xlsx') : 'data.xlsx';
+      const fileName = file ? file.name.replace(/\.(xlsx|xls|csv)$/, '_split.xlsx') : 'data.xlsx';
       link.setAttribute('download', fileName);
       document.body.appendChild(link);
       link.click();
@@ -255,10 +271,10 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
              <h3 className="text-lg font-semibold mb-2">1. อัปโหลดไฟล์</h3>
             <Button onClick={handleFileSelect} disabled={isLoading !== 'idle'}>
               {isLoading === 'reading' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-              {isLoading === 'reading' ? 'กำลังอ่านไฟล์...' : 'อัปโหลดไฟล์ Excel'}
+              {isLoading === 'reading' ? 'กำลังอ่านไฟล์...' : 'อัปโหลดไฟล์ Excel/CSV'}
             </Button>
-            <p className="text-xs text-muted-foreground mt-2">ไฟล์ .xlsx หรือ .xls เท่านั้น</p>
-            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".xlsx, .xls" />
+            <p className="text-xs text-muted-foreground mt-2">ไฟล์ .xlsx, .xls, หรือ .csv เท่านั้น</p>
+            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".xlsx,.xls,.csv" />
           </div>
         )}
         
@@ -347,3 +363,5 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
+    
