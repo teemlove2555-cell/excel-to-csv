@@ -37,13 +37,14 @@ const prompt = ai.definePrompt({
   input: { schema: FilterExcelDataInputSchema },
   output: { schema: FilterExcelDataOutputSchema },
   prompt: `You are an expert data processor. Your task is to process the given raw data based on the user's query.
-The user wants to split a single column of text into multiple new columns. The delimiter for splitting the text is one or more spaces.
+The user wants to split a single string of text, where words are separated by one or more spaces, into multiple distinct columns.
 
 CRITICAL INSTRUCTIONS:
-1.  **Split by Space**: Each row of the input data contains a string in a single column. You must split this string into multiple values using one or more spaces as the delimiter. Each resulting value will be a separate column.
-2.  **Handle Empty Values**: If there are multiple spaces between non-space characters, this should still be treated as a single delimiter. However, if the original data intended for there to be an empty column, it would be represented by a placeholder like "null" or an empty quoted string. Treat consecutive delimiters (e.g., 'value1,,value3' in a CSV context) as creating an empty string column. For space-delimited text, a sequence like 'value1  value3' should be treated as two columns, 'value1' and 'value3'.
-3.  **Generate Headers**: The first row of the raw data should be used to create the headers for the new columns. For example, if the first row is "รหัส รายละเอียด หน่วยนับ", the headers should be "รหัส", "รายละเอียด", "หน่วยนับ".
-4.  **Process Data**: For all subsequent rows, split the text into the corresponding columns. Ensure that each row in the output has the same number of columns, padding with empty strings if necessary.
+1.  **Split by Space**: Each row of the input data contains a single string. You must parse this string and split it into multiple values using one or more spaces as the delimiter. Each resulting word or value becomes a separate column.
+2.  **Generate Headers from First Row**: The very first row of the raw data is the source for the headers. You must split this first row's string by spaces to create the headers for the new columns. For example, if the first row is "รหัส รายละเอียด หน่วยนับ", the output headers must be ["รหัส", "รายละเอียด", "หน่วยนับ"].
+3.  **Process Data Rows**: For all subsequent rows, you must split the string in the same way (by spaces) and map the resulting values to the headers you generated. Ensure each output data row is an object where keys are the headers and values are the corresponding split parts of the string.
+4.  **Handle Varying Spaces**: Treat multiple consecutive spaces as a single delimiter. For example, 'value1  value2' should be split into 'value1' and 'value2'.
+5.  **Maintain Column Count**: Every row in the final output data array must have the same number of columns as defined by the headers. If a row has fewer parts after splitting than there are headers, you must pad the remaining columns with empty strings ('').
 
 User Query: {{{query}}}
 
