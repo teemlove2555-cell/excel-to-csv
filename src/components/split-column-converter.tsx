@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Upload, FileCheck2, Loader2, Download, X, Settings, ArrowRight } from 'lucide-react';
+import { Upload, FileCheck2, Loader2, Download, X, Settings } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -46,6 +46,13 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     if (fileInputRef.current) {
         fileInputRef.current.value = '';
     }
+  };
+  
+  const generatePreviewHtml = (data: any[], headers: string[]) => {
+    if (data.length === 0) return '';
+    const headerRow = `<thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>`;
+    const bodyRows = data.slice(0, 10).map(row => `<tr>${headers.map(h => `<td>${row[h] === undefined ? '' : row[h]}</td>`).join('')}</tr>`).join('');
+    return `<table>${headerRow}<tbody>${bodyRows}</tbody></table>`;
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -209,14 +216,12 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     }
   };
 
-  const generatePreviewHtml = (data: any[], headers: string[]) => {
-    if (data.length === 0) return '';
-    const headerRow = `<thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>`;
-    const bodyRows = data.slice(0, 10).map(row => `<tr>${headers.map(h => `<td>${row[h] === undefined ? '' : row[h]}</td>`).join('')}</tr>`).join('');
-    return `<table>${headerRow}<tbody>${bodyRows}</tbody></table>`;
-  };
+  const originalPreviewContent = useMemo(() => {
+    if (!originalSheet) return '';
+    return generatePreviewHtml(originalSheet.data, originalSheet.headers);
+  }, [originalSheet]);
 
-  const previewContent = useMemo(() => {
+  const processedPreviewContent = useMemo(() => {
     if (!processedSheet) return '';
     return generatePreviewHtml(processedSheet.data, processedSheet.headers);
   }, [processedSheet]);
@@ -297,6 +302,16 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
                 </div>
             </div>
         )}
+        
+        {originalSheet && !processedSheet && originalPreviewContent && (
+             <div>
+                <h3 className="text-lg font-semibold mb-2 mt-4">ตัวอย่างข้อมูลดิบ</h3>
+                <p className="text-sm text-muted-foreground mb-4">นี่คือตัวอย่างข้อมูลจากไฟล์ที่คุณอัปโหลด (สูงสุด 10 แถว)</p>
+                <ScrollArea className="h-64 border rounded-md">
+                    <div className="p-1 preview-table" dangerouslySetInnerHTML={{ __html: originalPreviewContent }} />
+                </ScrollArea>
+            </div>
+        )}
 
         {originalSheet && (
           <div className="space-y-4 my-4">
@@ -337,13 +352,13 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
           </div>
         )}
         
-        {processedSheet && previewContent && (
+        {processedSheet && processedPreviewContent && (
             <>
                 <div>
-                    <h3 className="text-lg font-semibold mb-2 mt-4">3. ตัวอย่างข้อมูล</h3>
+                    <h3 className="text-lg font-semibold mb-2 mt-4">3. ตัวอย่างข้อมูลที่ประมวลผลแล้ว</h3>
                     <p className="text-sm text-muted-foreground mb-4">นี่คือตัวอย่างข้อมูลที่ถูกประมวลผลแล้ว (สูงสุด 10 แถว)</p>
                     <ScrollArea className="h-64 border rounded-md">
-                        <div className="p-1 preview-table" dangerouslySetInnerHTML={{ __html: previewContent }} />
+                        <div className="p-1 preview-table" dangerouslySetInnerHTML={{ __html: processedPreviewContent }} />
                     </ScrollArea>
                 </div>
             </>
@@ -363,5 +378,3 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     </Card>
   );
 }
-
-    
