@@ -102,7 +102,8 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
 
         setOriginalSheet({ data: dataRows, headers });
         if (headers.length > 0) {
-          setColumnToSplit(headers[0]);
+          // You can set a default column to split here if needed, e.g.
+          // setColumnToSplit(headers[0]);
         }
         
       } catch (err) {
@@ -170,13 +171,14 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
       setIsLoading('idle');
     }
   };
-
+  
   useEffect(() => {
+    // This effect triggers the processing automatically when a column to split is selected.
     if (originalSheet && columnToSplit) {
       handleProcess();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [originalSheet, columnToSplit]);
+  }, [columnToSplit]);
 
 
   const originalPreviewContent = useMemo(() => {
