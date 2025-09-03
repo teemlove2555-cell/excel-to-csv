@@ -91,16 +91,10 @@ export default function SplitColumnAiConverter({ title }: { title?: string }) {
             throw new Error("The selected sheet is empty.");
         }
         
-        const headers: string[] = jsonData[0].map(String);
-        const dataRows = jsonData.slice(1).map(rowArray => {
-          const row: {[key: string]: any} = {};
-          headers.forEach((header, index) => {
-            row[header] = rowArray[index];
-          });
-          return row;
-        });
+        // This is a workaround to get raw text content to pass to the AI
+        const rawText = xlsx.utils.sheet_to_csv(worksheet, { FS: "\t" });
 
-        setOriginalSheet({ data: dataRows, headers });
+        setOriginalSheet({ data: [rawText], headers: ['RawData'] });
         
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during file processing.";
@@ -132,7 +126,7 @@ export default function SplitColumnAiConverter({ title }: { title?: string }) {
   };
 
   const handleProcess = async (sheet: ParsedSheet) => {
-    if (!sheet) {
+    if (!sheet || !sheet.data[0]) {
       return;
     }
     
@@ -141,12 +135,9 @@ export default function SplitColumnAiConverter({ title }: { title?: string }) {
     setError(null);
 
     try {
-      const dataWithHeader = [sheet.headers, ...sheet.data.map(row => sheet.headers.map(h => row[h]))];
-      const rawData = stringify(dataWithHeader, {
-         delimiter: '\t',
-         quoted: false,
-      });
-      const query = `The user wants to split the data based on whitespace delimiters (spaces, tabs, newlines). The headers are in the first row.`;
+      // The raw data is now pre-formatted text content
+      const rawData = sheet.data[0];
+      const query = `The user wants to split the data based on whitespace delimiters (spaces, tabs). The headers are in the first row.`;
       
       const result = await filterExcelDataWithLlm({ rawData, query });
 
@@ -175,7 +166,8 @@ export default function SplitColumnAiConverter({ title }: { title?: string }) {
 
   const originalPreviewContent = useMemo(() => {
     if (!originalSheet) return '';
-    return generatePreviewHtml(originalSheet.data, originalSheet.headers);
+    // We can't generate a proper preview from the raw text, so we show a processing state instead.
+    return '';
   }, [originalSheet]);
 
   const processedPreviewContent = useMemo(() => {
@@ -203,7 +195,6 @@ export default function SplitColumnAiConverter({ title }: { title?: string }) {
 
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
-      link.setAttribute('href', url);
       const fileName = file ? file.name.replace(/\.(xlsx|xls|csv)$/, '_split_ai.xlsx') : 'data.xlsx';
       link.setAttribute('download', fileName);
       document.body.appendChild(link);
@@ -251,7 +242,7 @@ export default function SplitColumnAiConverter({ title }: { title?: string }) {
                         <div>
                             <p className="font-semibold">{file.name}</p>
                             <p className="text-sm text-muted-foreground">
-                                {originalSheet ? `${originalSheet.data.length} แถว.` : 'พร้อมที่จะประมวลผล'}
+                                พร้อมที่จะประมวลผล
                             </p>
                         </div>
                     </div>
@@ -260,16 +251,6 @@ export default function SplitColumnAiConverter({ title }: { title?: string }) {
                         <span className="sr-only">ล้างไฟล์</span>
                     </Button>
                 </div>
-            </div>
-        )}
-        
-        {originalSheet && originalPreviewContent && !processedSheet && isLoading !== 'processing' && (
-             <div>
-                <h3 className="text-lg font-semibold mb-2 mt-4">ตัวอย่างข้อมูลดิบ</h3>
-                <p className="text-sm text-muted-foreground mb-4">นี่คือตัวอย่างข้อมูลจากไฟล์ที่คุณอัปโหลด (สูงสุด 10 แถว)</p>
-                <ScrollArea className="h-64 border rounded-md">
-                    <div className="p-1 preview-table" dangerouslySetInnerHTML={{ __html: originalPreviewContent }} />
-                </ScrollArea>
             </div>
         )}
         
@@ -307,5 +288,3 @@ export default function SplitColumnAiConverter({ title }: { title?: string }) {
     </Card>
   );
 }
-
-    
