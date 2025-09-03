@@ -2,16 +2,16 @@
 "use client";
 
 import * as React from 'react';
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, useEffect } from 'react';
 import * as xlsx from 'xlsx';
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Upload, FileCheck2, Loader2, Download, X, Settings } from 'lucide-react';
+import { Upload, FileCheck2, Loader2, Download, X, Settings, BrainCircuit } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { filterExcelDataWithLlm } from '@/ai/flows/filter-excel-data-with-llm';
 
 type ParsedSheet = {
   data: any[];
@@ -26,8 +26,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
   const [error, setError] = useState<string | null>(null);
 
   const [columnToSplit, setColumnToSplit] = useState<string>('');
-  const [delimiter, setDelimiter] = useState<string>('\\n');
-
+  
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -42,7 +41,6 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     setError(null);
     setIsLoading('idle');
     setColumnToSplit('');
-    setDelimiter('\\n');
     if (fileInputRef.current) {
         fileInputRef.current.value = '';
     }
@@ -140,7 +138,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     }
   };
 
-  const handleProcess = () => {
+  const handleProcess = async () => {
     if (!originalSheet || !columnToSplit) {
       toast({
         variant: "destructive",
@@ -155,69 +153,58 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     setError(null);
 
     try {
-      let effectiveDelimiter = delimiter;
-      if (delimiter === '\\n') {
-          effectiveDelimiter = '\n';
-      } else if (delimiter ==='\\t') {
-          effectiveDelimiter = '\t';
-      } else if (delimiter === 'character') {
-          effectiveDelimiter = '';
-      }
+      // 1. Convert the data from the selected column into a single raw string
+      const rawData = originalSheet.data.map(row => row[columnToSplit]).join('\n');
+      
+      // 2. Create a query for the AI
+      const query = `The user wants to split the data from the provided column text. The data is separated by whitespace (spaces, tabs). The headers should be generated from the first line of the data.`;
 
+      // 3. Call the AI flow
+      const result = await filterExcelDataWithLlm({ rawData, query });
 
-      let maxNewColumns = 0;
-      const processedData = originalSheet.data.map(row => {
-        const cellValue = row[columnToSplit] || '';
-        const splitValues = typeof cellValue === 'string' ? cellValue.split(effectiveDelimiter) : [cellValue];
-        
-        if (splitValues.length > maxNewColumns) {
-          maxNewColumns = splitValues.length;
-        }
-        return { ...row, __splitValues: splitValues };
-      });
-
-      const newHeaders: string[] = [];
-      const newColumnNames: string[] = [];
-      for (let i = 1; i <= maxNewColumns; i++) {
-        newColumnNames.push(`${columnToSplit}_${i}`);
-      }
-
-      originalSheet.headers.forEach(header => {
-        if (header === columnToSplit) {
-          newHeaders.push(...newColumnNames);
-        } else {
-          newHeaders.push(header);
-        }
-      });
-
-      const finalData = processedData.map(row => {
+      // 4. Merge the results back with the original data
+      const finalData = originalSheet.data.map((originalRow, index) => {
+        const processedRow = result.data[index] || {};
         const newRow: {[key: string]: any} = {};
+        
         originalSheet.headers.forEach(header => {
-          if (header === columnToSplit) {
-            newColumnNames.forEach((newColName, i) => {
-              newRow[newColName] = row.__splitValues[i] || '';
-            });
-          } else {
-            newRow[header] = row[header];
+          if (header !== columnToSplit) {
+            newRow[header] = originalRow[header];
           }
         });
+
+        // Add the new processed columns
+        Object.assign(newRow, processedRow);
+        
         return newRow;
       });
+
+      // 5. Create new headers
+      const originalHeaders = originalSheet.headers.filter(h => h !== columnToSplit);
+      const newHeaders = [...originalHeaders, ...result.headers];
 
       setProcessedSheet({ data: finalData, headers: newHeaders });
 
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during processing.";
+      const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during AI processing.";
       setError(errorMessage);
       toast({
           variant: "destructive",
-          title: "Processing Error",
+          title: "AI Processing Error",
           description: errorMessage,
       });
     } finally {
       setIsLoading('idle');
     }
   };
+
+  useEffect(() => {
+    if (originalSheet && columnToSplit) {
+      handleProcess();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [originalSheet, columnToSplit]);
+
 
   const originalPreviewContent = useMemo(() => {
     if (!originalSheet) return '';
@@ -250,7 +237,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
       link.setAttribute('href', url);
-      const fileName = file ? file.name.replace(/\.(xlsx|xls|csv)$/, '_split.xlsx') : 'data.xlsx';
+      const fileName = file ? file.name.replace(/\.(xlsx|xls|csv)$/, '_split_ai.xlsx') : 'data_split_ai.xlsx';
       link.setAttribute('download', fileName);
       document.body.appendChild(link);
       link.click();
@@ -268,8 +255,11 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
   return (
     <Card className="w-full max-w-4xl mx-auto shadow-2xl">
       <CardHeader>
-        <CardTitle className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">{title || 'Split Column Tool'}</CardTitle>
-        <CardDescription>อัปโหลดไฟล์, เลือกคอลัมน์ที่จะแยก, และดาวน์โหลดไฟล์ใหม่</CardDescription>
+        <div className="flex items-center gap-2">
+            <BrainCircuit className="w-8 h-8 text-primary" />
+            <CardTitle className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">{title || 'Split Column with AI'}</CardTitle>
+        </div>
+        <CardDescription>อัปโหลดไฟล์, เลือกคอลัมน์ที่ต้องการแยก แล้วระบบจะใช้ AI แยกข้อมูลให้โดยอัตโนมัติ</CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-6">
@@ -306,23 +296,13 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
             </div>
         )}
         
-        {originalSheet && originalPreviewContent && (
-             <div>
-                <h3 className="text-lg font-semibold mb-2 mt-4">ตัวอย่างข้อมูลดิบ</h3>
-                <p className="text-sm text-muted-foreground mb-4">นี่คือตัวอย่างข้อมูลจากไฟล์ที่คุณอัปโหลด (สูงสุด 10 แถว)</p>
-                <ScrollArea className="h-64 border rounded-md">
-                    <div className="p-1 preview-table" dangerouslySetInnerHTML={{ __html: originalPreviewContent }} />
-                </ScrollArea>
-            </div>
-        )}
-
         {originalSheet && (
           <div className="space-y-4 my-4">
             <div>
-              <h3 className="text-lg font-semibold mb-2">2. ตั้งค่าการแยกคอลัมน์</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 border rounded-md">
+              <h3 className="text-lg font-semibold mb-2">2. เลือกคอลัมน์ที่จะแยก</h3>
+              <div className="p-4 border rounded-md">
                   <div className="space-y-2">
-                    <Label htmlFor="column-to-split">เลือกคอลัมน์ที่จะแยก</Label>
+                    <Label htmlFor="column-to-split">เลือกคอลัมน์ที่มีข้อมูลที่ต้องการแยก</Label>
                     <Select value={columnToSplit} onValueChange={setColumnToSplit}>
                       <SelectTrigger id="column-to-split">
                         <SelectValue placeholder="เลือกคอลัมน์" />
@@ -334,22 +314,24 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="flex items-end">
-                    <Button onClick={handleProcess} disabled={isLoading !== 'idle'} className="w-full">
-                      {isLoading === 'processing' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Settings className="mr-2 h-4 w-4" />}
-                      ประมวลผล
-                    </Button>
-                  </div>
               </div>
             </div>
           </div>
         )}
         
-        {processedSheet && processedPreviewContent && (
+        {isLoading === 'processing' && (
+            <div className="flex flex-col items-center justify-center p-8 space-y-4">
+              <Loader2 className="w-12 h-12 text-primary animate-spin" />
+              <p className="text-lg font-semibold text-muted-foreground">กำลังประมวลผลด้วย AI...</p>
+              <p className="text-sm text-muted-foreground">กรุณารอสักครู่ ระบบกำลังแยกข้อมูลของคุณ</p>
+            </div>
+        )}
+
+        {processedSheet && processedPreviewContent && isLoading !== 'processing' && (
             <>
                 <div>
-                    <h3 className="text-lg font-semibold mb-2 mt-4">3. ตัวอย่างข้อมูลที่ประมวลผลแล้ว</h3>
-                    <p className="text-sm text-muted-foreground mb-4">นี่คือตัวอย่างข้อมูลที่ถูกประมวลผลแล้ว (สูงสุด 10 แถว)</p>
+                    <h3 className="text-lg font-semibold mb-2 mt-4">ตัวอย่างข้อมูลที่ประมวลผลแล้ว</h3>
+                    <p className="text-sm text-muted-foreground mb-4">นี่คือผลลัพธ์จาก AI (สูงสุด 10 แถว)</p>
                     <ScrollArea className="h-64 border rounded-md">
                         <div className="p-1 preview-table" dangerouslySetInnerHTML={{ __html: processedPreviewContent }} />
                     </ScrollArea>
@@ -358,7 +340,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
         )}
       </CardContent>
 
-      {(processedSheet && processedSheet.data.length > 0) && (
+      {(processedSheet && processedSheet.data.length > 0 && isLoading !== 'processing') && (
         <CardFooter className="bg-muted/30 py-4 px-6 rounded-b-lg">
             <div className="flex w-full justify-center">
                  <Button onClick={handleDownload} disabled={processedSheet.data.length === 0} size="lg" variant="success">
@@ -371,5 +353,3 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     </Card>
   );
 }
-
-    

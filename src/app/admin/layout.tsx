@@ -19,7 +19,6 @@ import { usePathname } from 'next/navigation';
 const menuItems = [
   { href: '/admin', label: 'Excel Converter', icon: Home },
   { href: '/admin/hs', label: 'แยกคอลัมน์', icon: FileSpreadsheet },
-  { href: '/admin/split-column-ai', label: 'แยกคอลัมน์ (AI)', icon: FileSpreadsheet },
   { href: '/admin/iv', label: 'IV ขายเชื่อ', icon: FileSpreadsheet },
   { href: '/admin/hp', label: 'HP ซื้อสด', icon: FileSpreadsheet },
   { href: '/admin/rr', label: 'RR ซื้อเชื่อ', icon: FileSpreadsheet },
@@ -31,7 +30,7 @@ const menuItems = [
   { href: '/admin/ivst', label: 'IVST ขายเชื่อ หลายรายการ', icon: FileSpreadsheet },
   { href: '/admin/hpst', label: 'HPST ซื้อสดหลายรายการ', icon: FileSpreadsheet },
   { href: '/admin/rrst', label: 'RRST ซื้อเชื่อหลายรายการ', icon: FileSpreadsheet },
-  { href: '/admin/split-column', label: 'แยกคอลัมน์ 1 เป็นหลายคอลัมน์', icon: FileSpreadsheet },
+  { href: '/admin/split-column', label: 'แยกคอลัมน์ 1 เป็นหลายคอลัมน์ (AI)', icon: FileSpreadsheet },
   { href: '/admin/journal', label: 'Journal', icon: BookKey },
 ];
 
