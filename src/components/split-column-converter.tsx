@@ -26,7 +26,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
   const [error, setError] = useState<string | null>(null);
 
   const [columnToSplit, setColumnToSplit] = useState<string>('');
-  const [delimiter, setDelimiter] = useState<string>(',');
+  const [delimiter, setDelimiter] = useState<string>('\\n');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -42,7 +42,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     setError(null);
     setIsLoading('idle');
     setColumnToSplit('');
-    setDelimiter(',');
+    setDelimiter('\\n');
     if (fileInputRef.current) {
         fileInputRef.current.value = '';
     }
@@ -337,7 +337,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
                       id="delimiter" 
                       value={delimiter}
                       onChange={(e) => setDelimiter(e.target.value)}
-                      placeholder="เช่น , (จุลภาค)"
+                      placeholder="เช่น , หรือ \n"
                     />
                      <p className="text-xs text-muted-foreground">ใช้ `\n` สำหรับขึ้นบรรทัดใหม่, `\t` สำหรับแท็บ</p>
                   </div>
