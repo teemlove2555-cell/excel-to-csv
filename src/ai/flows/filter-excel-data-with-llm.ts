@@ -37,15 +37,13 @@ const prompt = ai.definePrompt({
   input: { schema: FilterExcelDataInputSchema },
   output: { schema: FilterExcelDataOutputSchema },
   prompt: `You are an expert data processor. Your task is to process the given raw data based on the user's query.
-The user wants to split a column into multiple new columns.
-You need to identify the column to split and the delimiter from the user's query.
+The user wants to split a single column of text into multiple new columns. The delimiter for splitting the text is one or more spaces.
 
 CRITICAL INSTRUCTIONS:
-1.  **Handle Empty Values**: If there are consecutive delimiters (e.g., 'value1,,value3'), treat the content between them as an empty string and create a separate column for it.
-2.  **Handle Spaces**: Treat multiple spaces around a delimiter as a single delimiter. Do not treat spaces as delimiters themselves unless explicitly told to. Preserve leading/trailing spaces within the actual data values if they are not part of the delimiter sequence. For example, if splitting by ',', ' apple , banana ' should result in two columns: ' apple ' and ' banana '.
-3.  **Automatic Delimiter**: If the query does not specify a delimiter, assume the delimiter is a newline character ('\\n').
-
-Return the new headers (the original column name that was split should be replaced by the new split column names) and the processed data.
+1.  **Split by Space**: Each row of the input data contains a string in a single column. You must split this string into multiple values using one or more spaces as the delimiter. Each resulting value will be a separate column.
+2.  **Handle Empty Values**: If there are multiple spaces between non-space characters, this should still be treated as a single delimiter. However, if the original data intended for there to be an empty column, it would be represented by a placeholder like "null" or an empty quoted string. Treat consecutive delimiters (e.g., 'value1,,value3' in a CSV context) as creating an empty string column. For space-delimited text, a sequence like 'value1  value3' should be treated as two columns, 'value1' and 'value3'.
+3.  **Generate Headers**: The first row of the raw data should be used to create the headers for the new columns. For example, if the first row is "รหัส รายละเอียด หน่วยนับ", the headers should be "รหัส", "รายละเอียด", "หน่วยนับ".
+4.  **Process Data**: For all subsequent rows, split the text into the corresponding columns. Ensure that each row in the output has the same number of columns, padding with empty strings if necessary.
 
 User Query: {{{query}}}
 
