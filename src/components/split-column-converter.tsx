@@ -332,14 +332,17 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="delimiter">ระบุตัวคั่น</Label>
-                    <Input 
-                      id="delimiter" 
-                      value={delimiter}
-                      onChange={(e) => setDelimiter(e.target.value)}
-                      placeholder="เช่น , หรือ \n"
-                    />
-                     <p className="text-xs text-muted-foreground">ใช้ `\n` สำหรับขึ้นบรรทัดใหม่, `\t` สำหรับแท็บ</p>
+                    <Label htmlFor="delimiter">เลือกตัวคั่น</Label>
+                    <Select value={delimiter} onValueChange={setDelimiter}>
+                      <SelectTrigger id="delimiter">
+                        <SelectValue placeholder="เลือกตัวคั่น" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={'\\n'}>ขึ้นบรรทัดใหม่ (\\n)</SelectItem>
+                        <SelectItem value={'\\t'}>แท็บ (\\t)</SelectItem>
+                        <SelectItem value={' '}>ช่องว่าง (Space)</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="flex items-end">
                     <Button onClick={handleProcess} disabled={isLoading !== 'idle'} className="w-full">
