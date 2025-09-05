@@ -12,7 +12,7 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { FileSpreadsheet, Home, BookKey } from 'lucide-react';
+import { FileSpreadsheet, Home, BookKey, GanttChartSquare } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -32,6 +32,7 @@ const menuItems = [
   { href: '/admin/rrst', label: 'RRST ซื้อเชื่อหลายรายการ', icon: FileSpreadsheet },
   { href: '/admin/split-column', label: 'แยกคอลัมน์ 1 เป็นหลายคอลัมน์ (AI)', icon: FileSpreadsheet },
   { href: '/admin/journal', label: 'Journal', icon: BookKey },
+  { href: '/admin/tracking', label: 'ระบบติดตามงาน', icon: GanttChartSquare },
 ];
 
 export default function AdminLayout({
