@@ -1,10 +1,10 @@
 
-import ExcelConverter from '@/components/excel-converter';
+import SplitColumnConverter from '@/components/split-column-converter';
 
 export default function HsPage() {
   return (
     <main className="w-full">
-      <ExcelConverter title="Excel file HS ขายสด" />
+      <SplitColumnConverter title="Excel file HS ขายสด" />
     </main>
   );
 }
