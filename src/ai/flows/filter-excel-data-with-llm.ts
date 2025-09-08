@@ -14,6 +14,7 @@ import { z } from 'zod';
 // Define the input schema for the function
 const ProcessExcelDataInputSchema = z.object({
   fileBuffer: z.any().describe('The buffer of the uploaded Excel file.'),
+  columnToSplit: z.string().describe('The name of the column to be split.'),
 });
 export type ProcessExcelDataInput = z.infer<typeof ProcessExcelDataInputSchema>;
 
@@ -41,14 +42,18 @@ export type ProcessExcelDataResult = z.infer<typeof ProcessExcelDataResultSchema
 
 /**
  * Processes an Excel file buffer to split a column into multiple columns.
- * @param input The input object containing the file buffer.
+ * @param input The input object containing the file buffer and the column to split.
  * @returns An object containing the new headers and data, or an error message.
  */
 export async function processExcelData(
   input: ProcessExcelDataInput
 ): Promise<ProcessExcelDataResult> {
   try {
-    const { fileBuffer } = ProcessExcelDataInputSchema.parse(input);
+    const { fileBuffer, columnToSplit } = ProcessExcelDataInputSchema.parse(input);
+
+    if (!columnToSplit) {
+      return { success: false, error: "กรุณาเลือกคอลัมน์ที่ต้องการแยก" };
+    }
 
     const workbook = xlsx.read(fileBuffer, { type: 'buffer' });
     const firstSheetName = workbook.SheetNames[0];
@@ -62,10 +67,10 @@ export async function processExcelData(
     }
 
     const originalHeaders = data[0].map(String);
-    const targetColumnIndex = originalHeaders.findIndex(h => h.trim().toLowerCase() === 'details');
+    const targetColumnIndex = originalHeaders.findIndex(h => h.trim().toLowerCase() === columnToSplit.trim().toLowerCase());
     
     if (targetColumnIndex === -1) {
-        return { success: false, error: "ไม่พบคอลัมน์ 'Details' ในไฟล์ Excel." };
+        return { success: false, error: `ไม่พบคอลัมน์ '${columnToSplit}' ในไฟล์ Excel.` };
     }
 
     const dataRows = data.slice(1);
@@ -76,7 +81,7 @@ export async function processExcelData(
     const newSubHeaders = newHeadersRaw.split(/\s+/).filter(h => h);
 
     if (newSubHeaders.length === 0) {
-        return { success: false, error: "ไม่สามารถสร้างหัวคอลัมน์ใหม่จากแถวแรกของคอลัมน์ 'Details' ได้" };
+        return { success: false, error: `ไม่สามารถสร้างหัวคอลัมน์ใหม่จากแถวแรกของคอลัมน์ '${columnToSplit}' ได้` };
     }
 
     const finalHeaders = [
