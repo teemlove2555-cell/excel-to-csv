@@ -1,7 +1,7 @@
 /**
  * @fileoverview Utility for processing Excel data.
  * This file defines a server-side function to read and process an Excel file buffer.
- * It uses regular expressions to split a specific column into multiple new columns.
+ * It splits a single column into multiple new columns based on newline characters.
  *
  * The main exported interface is:
  * - `processExcelData`: The async function to call for processing.
@@ -41,7 +41,7 @@ export type ProcessExcelDataResult = z.infer<typeof ProcessExcelDataResultSchema
 
 
 /**
- * Processes an Excel file buffer to split a column into multiple columns.
+ * Processes an Excel file buffer to split a column into multiple new columns based on newlines.
  * @param input The input object containing the file buffer and the column to split.
  * @returns An object containing the new headers and data, or an error message.
  */
@@ -59,64 +59,54 @@ export async function processExcelData(
     const firstSheetName = workbook.SheetNames[0];
     const worksheet = workbook.Sheets[firstSheetName];
 
-    // Convert sheet to an array of arrays (rows)
-    const data: any[][] = xlsx.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+    // Convert sheet to JSON array of objects
+    const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
 
-    if (data.length < 2) {
-      return { success: false, error: "ไฟล์ Excel ต้องมีอย่างน้อย 2 แถว (1 หัวตาราง, 1 ข้อมูล)." };
+    if (jsonData.length === 0) {
+      return { success: false, error: "ไฟล์ Excel ว่างเปล่า" };
     }
 
-    const originalHeaders = data[0].map(String);
-    const targetColumnIndex = originalHeaders.findIndex(h => h.trim().toLowerCase() === columnToSplit.trim().toLowerCase());
-    
-    if (targetColumnIndex === -1) {
-        return { success: false, error: `ไม่พบคอลัมน์ '${columnToSplit}' ในไฟล์ Excel.` };
+    const originalHeaders = Object.keys(jsonData[0]);
+    if (!originalHeaders.includes(columnToSplit)) {
+      return { success: false, error: `ไม่พบคอลัมน์ '${columnToSplit}' ในไฟล์ Excel.` };
     }
 
-    const dataRows = data.slice(1);
-    
-    // The first data row contains the new headers
-    const newHeadersRaw: string = (dataRows[0][targetColumnIndex] || '').toString();
-    // Split by one or more whitespace characters
-    const newSubHeaders = newHeadersRaw.split(/\s+/).filter(h => h);
-
-    if (newSubHeaders.length === 0) {
-        return { success: false, error: `ไม่สามารถสร้างหัวคอลัมน์ใหม่จากแถวแรกของคอลัมน์ '${columnToSplit}' ได้` };
-    }
-
-    const finalHeaders = [
-      ...originalHeaders.slice(0, targetColumnIndex),
-      ...newSubHeaders,
-      ...originalHeaders.slice(targetColumnIndex + 1),
-    ];
-
-    const processedData = dataRows.map(row => {
-      const targetColumnValue = (row[targetColumnIndex] || '').toString();
-      // Split by one or more whitespace characters
-      const splitValues = targetColumnValue.split(/\s+/).filter(v => v);
-
-      const newRow: Record<string, any> = {};
-
-      // Add original columns before the target
-      originalHeaders.slice(0, targetColumnIndex).forEach((header, i) => {
-        newRow[header] = row[i];
-      });
-
-      // Add the new split columns
-      newSubHeaders.forEach((header, i) => {
-        newRow[header] = splitValues[i] || ''; // Pad with empty string if not enough values
-      });
-
-      // Add original columns after the target
-      originalHeaders.slice(targetColumnIndex + 1).forEach((header, i) => {
-        const originalIndex = targetColumnIndex + 1 + i;
-        newRow[header] = row[originalIndex];
-      });
+    let maxSplitLength = 0;
+    const processedData = jsonData.map(row => {
+      const cellValue = String(row[columnToSplit] || '');
+      const splitValues = cellValue.split(/\r?\n/).filter(line => line.trim() !== '');
       
+      if (splitValues.length > maxSplitLength) {
+        maxSplitLength = splitValues.length;
+      }
+      
+      const newRow: Record<string, any> = { ...row };
+      delete newRow[columnToSplit]; // Remove original split column
+      
+      splitValues.forEach((value, index) => {
+        newRow[`คอลัมน์ ${index + 1}`] = value;
+      });
+
       return newRow;
     });
 
-    return { success: true, headers: finalHeaders, data: processedData };
+    // Create new headers
+    const newHeaders = originalHeaders.filter(h => h !== columnToSplit);
+    for (let i = 0; i < maxSplitLength; i++) {
+        newHeaders.push(`คอลัมน์ ${i + 1}`);
+    }
+    
+    // Final data normalization to ensure all rows have all new headers
+    const finalData = processedData.map(row => {
+        const normalizedRow: Record<string, any> = {};
+        for (const header of newHeaders) {
+            normalizedRow[header] = row[header] || '';
+        }
+        return normalizedRow;
+    });
+
+
+    return { success: true, headers: newHeaders, data: finalData };
 
   } catch (err) {
     console.error("Error processing Excel file:", err);

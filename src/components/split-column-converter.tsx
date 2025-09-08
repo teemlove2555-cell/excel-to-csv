@@ -10,7 +10,6 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Upload, FileCheck2, Loader2, Download, X, FileSpreadsheet } from 'lucide-react';
 import { processExcelData } from '@/ai/flows/filter-excel-data-with-llm';
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type ProcessedSheet = {
@@ -63,7 +62,6 @@ export default function SplitColumnConverter({ title }: { title?: string, target
   
   const handleProcess = useCallback(async (sheet: OriginalSheet, column: string) => {
     if (!sheet || !column) {
-      // Don't show a toast, just clear the results
       setProcessedSheet(null);
       setError(null);
       return;
@@ -118,8 +116,13 @@ export default function SplitColumnConverter({ title }: { title?: string, target
       const workbook = xlsx.read(arrayBuffer, { type: 'buffer' });
       const firstSheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[firstSheetName];
-      const headers: string[] = xlsx.utils.sheet_to_json(worksheet, { header: 1, range: 'A1:Z1' })[0] as string[];
       const data: any[] = xlsx.utils.sheet_to_json(worksheet);
+
+      if (data.length === 0) {
+        throw new Error("File is empty");
+      }
+      
+      const headers = Object.keys(data[0]);
 
       const sheet = { 
           fileBuffer: arrayBuffer, 
@@ -195,9 +198,9 @@ export default function SplitColumnConverter({ title }: { title?: string, target
       <CardHeader>
         <div className="flex items-center gap-2">
             <FileSpreadsheet className="w-8 h-8 text-primary" />
-            <CardTitle className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">{title || 'แยกคอลัมน์'}</CardTitle>
+            <CardTitle className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">{title || 'แยกคอลัมน์ด้วยการขึ้นบรรทัดใหม่'}</CardTitle>
         </div>
-        <CardDescription>อัปโหลดไฟล์ Excel และเลิอกคอลัมน์ที่ต้องการแยก แล้วระบบจะทำการแยกข้อมูลให้อัตโนมัติ</CardDescription>
+        <CardDescription>อัปโหลดไฟล์ Excel, เลือกคอลัมน์, และระบบจะแยกข้อมูลในคอลัมน์นั้นออกเป็นหลายคอลัมน์โดยใช้การขึ้นบรรทัดใหม่เป็นตัวแบ่ง</CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-6">
