@@ -18,7 +18,7 @@ export const CustomerInfoOutputSchema = z.object({
   orderId: z.string().optional().describe('Column A: The order identifier, typically at the start of the text (e.g., "3/1").'),
   name: z.string().optional().describe('Column B: The full name of the customer.'),
   address: z.string().optional().describe('Column C: The full shipping address, combined into a single line.'),
-  phone: z.string().optional().describe('Column D: The 10-digit contact phone number.'),
+  phone: z.string().optional().describe('Column D: The 10-digit contact phone number. Extract only the numbers.'),
   socialMedia: z.string().optional().describe('Column F: The social media handle or name, if provided (e.g., "FB: นิทยา สมอนา").'),
   orderDetails: z.string().optional().describe('Column G: All remaining details including items, freebies, payment method, and total price, combined into a single multi-line string.'),
 });
@@ -33,7 +33,7 @@ const prompt = ai.definePrompt({
   name: 'extractCustomerInfoPrompt',
   input: {schema: CustomerInfoInputSchema},
   output: {schema: CustomerInfoOutputSchema},
-  prompt: `You are an expert data entry specialist. Your task is to meticulously extract information from the provided Thai text block and structure it into a specific format.
+  prompt: `You are an expert data entry specialist. Your task is to meticulously extract information from the provided Thai text block and structure it into a specific format based on designated columns.
 
 CRITICAL INSTRUCTIONS:
 1.  **Analyze the entire text block** to identify each distinct piece of information.
@@ -59,6 +59,10 @@ const extractCustomerInfoFlow = ai.defineFlow(
     const {output} = await prompt(input);
     if (!output) {
       throw new Error('Failed to extract customer information. The AI model did not return a valid output.');
+    }
+    // Ensure phone is just numbers
+    if (output.phone) {
+        output.phone = output.phone.replace(/\D/g, '');
     }
     return output;
   }

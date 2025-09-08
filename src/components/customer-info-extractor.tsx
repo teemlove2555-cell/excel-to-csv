@@ -62,8 +62,10 @@ export default function CustomerInfoExtractor() {
       extractedData.phone,
       '', // Empty Column E
       extractedData.socialMedia,
+      // Wrap orderDetails in quotes to handle multi-line content when pasting into Excel
       extractedData.orderDetails,
-    ].map(v => `"${(v || '').toString().replace(/"/g, '""')}"`).join('\t');
+    ].map(v => `${(v || '').toString().replace(/\n/g, '\r\n')}`).join('\t');
+
 
     navigator.clipboard.writeText(values).then(() => {
       setIsCopied(true);
@@ -90,7 +92,7 @@ export default function CustomerInfoExtractor() {
               onChange={(e) => setInputText(e.target.value)}
               disabled={isLoading}
             />
-            <Button onClick={handleExtract} disabled={isLoading} className="w-full" size="lg">
+            <Button onClick={handleExtract} disabled={isLoading || !inputText.trim()} className="w-full" size="lg">
               {isLoading ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
@@ -110,12 +112,12 @@ export default function CustomerInfoExtractor() {
                     {extractedData && (
                         <Button variant="outline" onClick={handleCopy}>
                             {isCopied ? <Check className="mr-2 h-4 w-4 text-green-500" /> : <Copy className="mr-2 h-4 w-4" />}
-                            {isCopied ? 'คัดลอกแล้ว' : 'คัดลอกข้อมูล'}
+                            {isCopied ? 'คัดลอกแล้ว' : 'คัดลอก (สำหรับ Excel)'}
                         </Button>
                     )}
                 </div>
                 <CardDescription>
-                    นี่คือข้อมูลที่ AI สกัดจากข้อความที่คุณป้อน
+                    นี่คือข้อมูลที่ AI สกัดจากข้อความที่คุณป้อนตามโครงสร้างคอลัมน์ A, B, C, D, F, G
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -137,20 +139,21 @@ export default function CustomerInfoExtractor() {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="w-[10%]">ID</TableHead>
-                                <TableHead className="w-[20%]">ชื่อ</TableHead>
-                                <TableHead>ที่อยู่</TableHead>
-                                <TableHead className="w-[25%]">รายละเอียดออเดอร์</TableHead>
+                                <TableHead className="w-[10%]">A: ID</TableHead>
+                                <TableHead className="w-[15%]">B: ชื่อ</TableHead>
+                                <TableHead>C: ที่อยู่</TableHead>
+                                <TableHead className="w-[15%]">D/F: ติดต่อ</TableHead>
+                                <TableHead className="w-[25%]">G: รายละเอียดออเดอร์</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             <TableRow>
-                                <TableCell>{extractedData.orderId}</TableCell>
+                                <TableCell className="font-mono">{extractedData.orderId}</TableCell>
                                 <TableCell>{extractedData.name}</TableCell>
+                                <TableCell>{extractedData.address}</TableCell>
                                 <TableCell>
-                                    <div className="flex flex-col">
-                                        <span>{extractedData.address}</span>
-                                        <span className="text-muted-foreground">{extractedData.phone}</span>
+                                    <div className="flex flex-col gap-1">
+                                        <span className="font-mono">{extractedData.phone}</span>
                                         <span className="text-muted-foreground">{extractedData.socialMedia}</span>
                                     </div>
                                 </TableCell>
