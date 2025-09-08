@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from 'react';
-import { useState, useRef, useMemo, useCallback } from 'react';
+import { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import * as xlsx from 'xlsx';
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,6 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Upload, FileCheck2, Loader2, Download, X, FileSpreadsheet } from 'lucide-react';
 import { processExcelData } from '@/ai/flows/filter-excel-data-with-llm';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 
 type ProcessedSheet = {
@@ -23,13 +22,12 @@ type OriginalSheet = {
   headers: string[];
 };
 
-export default function SplitColumnConverter({ title }: { title?: string }) {
+export default function SplitColumnConverter({ title, targetColumn }: { title?: string, targetColumn: string }) {
   const [file, setFile] = useState<File | null>(null);
   const [originalSheet, setOriginalSheet] = useState<OriginalSheet | null>(null);
   const [processedSheet, setProcessedSheet] = useState<ProcessedSheet | null>(null);
   const [isLoading, setIsLoading] = useState<'idle' | 'reading' | 'processing'>('idle');
   const [error, setError] = useState<string | null>(null);
-  const [selectedColumn, setSelectedColumn] = useState<string>('');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -44,7 +42,6 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     setProcessedSheet(null);
     setError(null);
     setIsLoading('idle');
-    setSelectedColumn('');
     if (fileInputRef.current) {
         fileInputRef.current.value = '';
     }
@@ -59,6 +56,42 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     }).join('');
     return `<table>${headerRow}<tbody>${bodyRows}</tbody></table>`;
   };
+  
+  const handleProcess = useCallback(async (sheet: OriginalSheet) => {
+    if (!sheet || !targetColumn) {
+      toast({
+        variant: "destructive",
+        title: "Missing Information",
+        description: "Please select a file and a column to split.",
+      });
+      return;
+    }
+
+    setIsLoading('processing');
+    setError(null);
+    setProcessedSheet(null);
+
+    try {
+      const result = await processExcelData({ 
+        fileBuffer: sheet.fileBuffer,
+        columnToSplit: targetColumn
+      });
+      if (!result.success) {
+        throw new Error(result.error);
+      }
+      setProcessedSheet({ data: result.data, headers: result.headers });
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during processing.";
+      setError(errorMessage);
+      toast({
+          variant: "destructive",
+          title: "Processing Error",
+          description: errorMessage,
+      });
+    } finally {
+      setIsLoading('idle');
+    }
+  }, [targetColumn, toast]);
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
@@ -84,8 +117,11 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
       const firstSheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[firstSheetName];
       const headers: string[] = xlsx.utils.sheet_to_json(worksheet, { header: 1, range: 'A1:Z1' })[0] as string[];
+      
+      const sheet = { fileBuffer: arrayBuffer, headers: headers.filter(h => h) };
+      setOriginalSheet(sheet);
+      handleProcess(sheet);
 
-      setOriginalSheet({ fileBuffer: arrayBuffer, headers: headers.filter(h => h) });
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during processing.";
       setError(errorMessage);
@@ -98,42 +134,6 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
       setIsLoading('idle');
     }
   };
-
-  const handleProcess = useCallback(async () => {
-    if (!originalSheet || !selectedColumn) {
-      toast({
-        variant: "destructive",
-        title: "Missing Information",
-        description: "Please select a file and a column to split.",
-      });
-      return;
-    }
-
-    setIsLoading('processing');
-    setError(null);
-    setProcessedSheet(null);
-
-    try {
-      const result = await processExcelData({ 
-        fileBuffer: originalSheet.fileBuffer,
-        columnToSplit: selectedColumn
-      });
-      if (!result.success) {
-        throw new Error(result.error);
-      }
-      setProcessedSheet({ data: result.data, headers: result.headers });
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during processing.";
-      setError(errorMessage);
-      toast({
-          variant: "destructive",
-          title: "Processing Error",
-          description: errorMessage,
-      });
-    } finally {
-      setIsLoading('idle');
-    }
-  }, [originalSheet, selectedColumn, toast]);
 
   const processedPreviewContent = useMemo(() => {
     if (!processedSheet) return '';
@@ -175,12 +175,6 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
       });
     }
   };
-  
-  React.useEffect(() => {
-    if(selectedColumn && originalSheet){
-      handleProcess();
-    }
-  }, [selectedColumn, originalSheet, handleProcess]);
 
   return (
     <Card className="w-full max-w-4xl mx-auto shadow-2xl">
@@ -189,7 +183,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
             <FileSpreadsheet className="w-8 h-8 text-primary" />
             <CardTitle className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">{title || 'แยกคอลัมน์'}</CardTitle>
         </div>
-        <CardDescription>อัปโหลดไฟล์ Excel, เลือกคอลัมน์, และระบบจะทำการแยกข้อมูลในคอลัมน์นั้นให้โดยอัตโนมัติ</CardDescription>
+        <CardDescription>อัปโหลดไฟล์ Excel และระบบจะทำการแยกข้อมูลในคอลัมน์ที่กำหนดไว้ให้โดยอัตโนมัติ</CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-6">
@@ -216,7 +210,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
                              <p className="text-sm text-muted-foreground">
                                 {isLoading === 'processing' ? 'กำลังประมวลผล...' : 
                                  (isLoading === 'reading' ? 'กำลังอ่านไฟล์...' : 
-                                 (originalSheet ? 'พร้อมให้เลือกคอลัมน์' : 'อัปโหลดสำเร็จ'))}
+                                 (originalSheet ? 'ประมวลผลอัตโนมัติ...' : 'อัปโหลดสำเร็จ'))}
                             </p>
                         </div>
                     </div>
@@ -226,25 +220,6 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
                     </Button>
                 </div>
             </div>
-        )}
-        
-        {originalSheet && (
-          <div className="space-y-4 my-4">
-              <h3 className="text-lg font-semibold mb-2">2. เลือกคอลัมน์ที่จะแยก</h3>
-              <div className="space-y-2">
-                <Label htmlFor="column-select">เลือกคอลัมน์จากไฟล์ของคุณ ระบบจะทำการแยกข้อมูลให้อัตโนมัติ</Label>
-                <Select value={selectedColumn} onValueChange={setSelectedColumn}>
-                  <SelectTrigger id="column-select">
-                    <SelectValue placeholder="กรุณาเลือกคอลัมน์..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {originalSheet.headers.map((header) => (
-                      <SelectItem key={header} value={header}>{header}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-          </div>
         )}
         
         {isLoading === 'processing' && (
