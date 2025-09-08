@@ -30,7 +30,6 @@ const menuItems = [
   { href: '/admin/ivst', label: 'IVST ขายเชื่อ หลายรายการ', icon: FileSpreadsheet },
   { href: '/admin/hpst', label: 'HPST ซื้อสดหลายรายการ', icon: FileSpreadsheet },
   { href: '/admin/rrst', label: 'RRST ซื้อเชื่อหลายรายการ', icon: FileSpreadsheet },
-  { href: '/admin/split-column', label: 'แยกคอลัมน์ 1 เป็นหลายคอลัมน์ (AI)', icon: FileSpreadsheet },
   { href: '/admin/journal', label: 'Journal', icon: BookKey },
   { href: '/admin/tracking', label: 'ระบบติดตามงาน', icon: GanttChartSquare },
 ];
