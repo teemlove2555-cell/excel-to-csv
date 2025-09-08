@@ -47,8 +47,11 @@ CRITICAL INSTRUCTIONS:
 3.  If a piece of information is not present in the text, leave the corresponding field empty or as null.
 4.  **Full Name:** Combine all parts of the customer's name (first name, last name, title) into the single 'name' field.
 5.  **Full Address:** Combine all lines and parts of the address into a single string for the 'address' field.
-6.  **All Items:** For order items, list each distinct item, including any "แถม" (bonus/free) items, as a separate string in the 'items' array.
-7.  The total price should be extracted as a string, exactly as it appears in the text.
+6.  **Phone Number:** Extract only the 10-digit phone number.
+7.  **Social Media:** Extract the social media handle (e.g., "FB: นิทยา สมอนา").
+8.  **All Items:** For order items, list each distinct item, including any "แถม" (bonus/free) items, as a separate string in the 'items' array.
+9.  The total price should be extracted as a string, exactly as it appears in the text.
+10. The payment method should be extracted as a string.
 
 Text to process:
 {{{input}}}

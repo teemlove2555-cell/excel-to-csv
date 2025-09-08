@@ -63,14 +63,14 @@ export default function CustomerInfoExtractor() {
       extractedData.order.items.join(', '),
       extractedData.order.paymentMethod,
       extractedData.order.totalPrice,
-    ].map(v => `"${v || ''}"`).join('\t');
+    ].map(v => `"${(v || '').toString().replace(/"/g, '""')}"`).join('\t'); // Handle quotes and ensure string conversion
 
     const tsv = [headers.join('\t'), values].join('\n');
 
     navigator.clipboard.writeText(tsv).then(() => {
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2000);
-      toast({ title: "Copied!", description: "คัดลอกข้อมูลเป็นรูปแบบตารางแล้ว" });
+      toast({ title: "คัดลอกแล้ว!", description: "ข้อมูลพร้อมสำหรับนำไปวางใน Excel" });
     }).catch(err => {
       toast({ variant: 'destructive', title: "Copy Failed", description: "Could not copy text to clipboard." });
     });
