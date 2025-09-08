@@ -10,7 +10,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Sparkles, Copy, Check } from 'lucide-react';
 import { extractCustomerInfo, type CustomerInfoOutput } from '@/ai/flows/extract-customer-info';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 
 export default function CustomerInfoExtractor() {
   const [inputText, setInputText] = useState<string>('');
@@ -54,20 +53,19 @@ export default function CustomerInfoExtractor() {
   const handleCopy = () => {
     if (!extractedData) return;
 
-    const headers = ["ชื่อ", "ที่อยู่", "เบอร์โทร", "โซเชียลมีเดีย", "รายการ", "วิธีชำระเงิน", "ราคารวม"];
+    // Structure for TSV (Tab-Separated Values) to paste into Excel
+    // Column A, B, C, D, E (empty), F, G
     const values = [
-      extractedData.customer.name,
-      extractedData.customer.address,
-      extractedData.customer.phone,
-      extractedData.customer.socialMedia,
-      extractedData.order.items.join(', '),
-      extractedData.order.paymentMethod,
-      extractedData.order.totalPrice,
-    ].map(v => `"${(v || '').toString().replace(/"/g, '""')}"`).join('\t'); // Handle quotes and ensure string conversion
+      extractedData.orderId,
+      extractedData.name,
+      extractedData.address,
+      extractedData.phone,
+      '', // Empty Column E
+      extractedData.socialMedia,
+      extractedData.orderDetails,
+    ].map(v => `"${(v || '').toString().replace(/"/g, '""')}"`).join('\t');
 
-    const tsv = [headers.join('\t'), values].join('\n');
-
-    navigator.clipboard.writeText(tsv).then(() => {
+    navigator.clipboard.writeText(values).then(() => {
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2000);
       toast({ title: "คัดลอกแล้ว!", description: "ข้อมูลพร้อมสำหรับนำไปวางใน Excel" });
@@ -112,7 +110,7 @@ export default function CustomerInfoExtractor() {
                     {extractedData && (
                         <Button variant="outline" onClick={handleCopy}>
                             {isCopied ? <Check className="mr-2 h-4 w-4 text-green-500" /> : <Copy className="mr-2 h-4 w-4" />}
-                            {isCopied ? 'คัดลอกแล้ว' : 'คัดลอกเป็นตาราง'}
+                            {isCopied ? 'คัดลอกแล้ว' : 'คัดลอกข้อมูล'}
                         </Button>
                     )}
                 </div>
@@ -139,44 +137,26 @@ export default function CustomerInfoExtractor() {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>หัวข้อ</TableHead>
-                                <TableHead>ข้อมูล</TableHead>
+                                <TableHead className="w-[10%]">ID</TableHead>
+                                <TableHead className="w-[20%]">ชื่อ</TableHead>
+                                <TableHead>ที่อยู่</TableHead>
+                                <TableHead className="w-[25%]">รายละเอียดออเดอร์</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             <TableRow>
-                                <TableCell className="font-medium">ชื่อ</TableCell>
-                                <TableCell>{extractedData.customer.name}</TableCell>
-                            </TableRow>
-                            <TableRow>
-                                <TableCell className="font-medium">ที่อยู่</TableCell>
-                                <TableCell>{extractedData.customer.address}</TableCell>
-                            </TableRow>
-                             <TableRow>
-                                <TableCell className="font-medium">เบอร์โทร</TableCell>
-                                <TableCell>{extractedData.customer.phone}</TableCell>
-                            </TableRow>
-                             <TableRow>
-                                <TableCell className="font-medium">โซเชียลมีเดีย</TableCell>
-                                <TableCell>{extractedData.customer.socialMedia}</TableCell>
-                            </TableRow>
-                            <TableRow>
-                                <TableCell className="font-medium">รายการ</TableCell>
+                                <TableCell>{extractedData.orderId}</TableCell>
+                                <TableCell>{extractedData.name}</TableCell>
                                 <TableCell>
-                                    <div className="flex flex-col gap-1">
-                                        {extractedData.order.items.map((item, index) => (
-                                            <Badge key={index} variant="secondary">{item}</Badge>
-                                        ))}
+                                    <div className="flex flex-col">
+                                        <span>{extractedData.address}</span>
+                                        <span className="text-muted-foreground">{extractedData.phone}</span>
+                                        <span className="text-muted-foreground">{extractedData.socialMedia}</span>
                                     </div>
                                 </TableCell>
-                            </TableRow>
-                             <TableRow>
-                                <TableCell className="font-medium">วิธีชำระเงิน</TableCell>
-                                <TableCell>{extractedData.order.paymentMethod}</TableCell>
-                            </TableRow>
-                             <TableRow>
-                                <TableCell className="font-medium">ราคารวม</TableCell>
-                                <TableCell className="font-semibold text-primary">{extractedData.order.totalPrice}</TableCell>
+                                <TableCell>
+                                    <div className="whitespace-pre-wrap">{extractedData.orderDetails}</div>
+                                </TableCell>
                             </TableRow>
                         </TableBody>
                     </Table>
