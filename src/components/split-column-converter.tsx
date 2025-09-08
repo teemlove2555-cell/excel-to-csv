@@ -70,7 +70,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     try {
       const arrayBuffer = await selectedFile.arrayBuffer();
       const result = await processExcelData({ fileBuffer: arrayBuffer });
-      if (result.error) {
+      if (!result.success) {
         throw new Error(result.error);
       }
       setProcessedSheet({ data: result.data, headers: result.headers });

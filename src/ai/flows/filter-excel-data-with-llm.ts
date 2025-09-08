@@ -19,20 +19,19 @@ export type ProcessExcelDataInput = z.infer<typeof ProcessExcelDataInputSchema>;
 
 // Define the successful output schema
 const ProcessExcelDataOutputSchema = z.object({
+  success: z.literal(true),
   headers: z.array(z.string()).describe('The headers for the columns of the processed data.'),
   data: z.array(z.record(z.string(), z.any())).describe('The processed data, as an array of objects.'),
-  error: z.null().describe('Null when there is no error.'),
 });
 
 // Define the error output schema
 const ProcessExcelDataErrorSchema = z.object({
+  success: z.literal(false),
   error: z.string().describe('The error message.'),
-  headers: z.null().describe('Null when there is an error.'),
-  data: z.null().describe('Null when there is an error.'),
-})
+});
 
-// Define a discriminated union for the return type
-const ProcessExcelDataResultSchema = z.discriminatedUnion("error", [
+// Define a union for the return type
+const ProcessExcelDataResultSchema = z.union([
   ProcessExcelDataOutputSchema,
   ProcessExcelDataErrorSchema,
 ]);
@@ -59,14 +58,14 @@ export async function processExcelData(
     const data: any[][] = xlsx.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
 
     if (data.length < 2) {
-      return { error: "ไฟล์ Excel ต้องมีอย่างน้อย 2 แถว (1 หัวตาราง, 1 ข้อมูล).", data: null, headers: null };
+      return { success: false, error: "ไฟล์ Excel ต้องมีอย่างน้อย 2 แถว (1 หัวตาราง, 1 ข้อมูล)." };
     }
 
     const originalHeaders = data[0].map(String);
     const targetColumnIndex = originalHeaders.findIndex(h => h.trim().toLowerCase() === 'details');
     
     if (targetColumnIndex === -1) {
-        return { error: "ไม่พบคอลัมน์ 'Details' ในไฟล์ Excel.", data: null, headers: null };
+        return { success: false, error: "ไม่พบคอลัมน์ 'Details' ในไฟล์ Excel." };
     }
 
     const dataRows = data.slice(1);
@@ -77,7 +76,7 @@ export async function processExcelData(
     const newSubHeaders = newHeadersRaw.split(/\s+/).filter(h => h);
 
     if (newSubHeaders.length === 0) {
-        return { error: "ไม่สามารถสร้างหัวคอลัมน์ใหม่จากแถวแรกของคอลัมน์ 'Details' ได้", data: null, headers: null };
+        return { success: false, error: "ไม่สามารถสร้างหัวคอลัมน์ใหม่จากแถวแรกของคอลัมน์ 'Details' ได้" };
     }
 
     const finalHeaders = [
@@ -112,11 +111,11 @@ export async function processExcelData(
       return newRow;
     });
 
-    return { headers: finalHeaders, data: processedData, error: null };
+    return { success: true, headers: finalHeaders, data: processedData };
 
   } catch (err) {
     console.error("Error processing Excel file:", err);
     const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during processing.";
-    return { error: errorMessage, data: null, headers: null };
+    return { success: false, error: errorMessage };
   }
 }
