@@ -2,33 +2,26 @@
 "use client";
 
 import * as React from 'react';
-import { useState, useRef, useMemo, useEffect } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import * as xlsx from 'xlsx';
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Upload, FileCheck2, Loader2, Download, X, Settings, BrainCircuit } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
-import { filterExcelDataWithLlm } from '@/ai/flows/filter-excel-data-with-llm';
-import {stringify} from 'csv-stringify/sync';
+import { Upload, FileCheck2, Loader2, Download, X, Settings, FileSpreadsheet } from 'lucide-react';
+import { processExcelData } from '@/ai/flows/filter-excel-data-with-llm';
 
-
-type ParsedSheet = {
+type ProcessedSheet = {
   data: any[];
   headers: string[];
 };
 
 export default function SplitColumnConverter({ title }: { title?: string }) {
   const [file, setFile] = useState<File | null>(null);
-  const [originalSheet, setOriginalSheet] = useState<ParsedSheet | null>(null);
-  const [processedSheet, setProcessedSheet] = useState<ParsedSheet | null>(null);
+  const [processedSheet, setProcessedSheet] = useState<ProcessedSheet | null>(null);
   const [isLoading, setIsLoading] = useState<'idle' | 'reading' | 'processing'>('idle');
   const [error, setError] = useState<string | null>(null);
 
-  const [columnToSplit, setColumnToSplit] = useState<string>('');
-  
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -38,24 +31,25 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
 
   const resetState = () => {
     setFile(null);
-    setOriginalSheet(null);
     setProcessedSheet(null);
     setError(null);
     setIsLoading('idle');
-    setColumnToSplit('');
     if (fileInputRef.current) {
         fileInputRef.current.value = '';
     }
   };
-  
+
   const generatePreviewHtml = (data: any[], headers: string[]) => {
     if (data.length === 0) return '';
     const headerRow = `<thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>`;
-    const bodyRows = data.slice(0, 10).map(row => `<tr>${headers.map(h => `<td>${row[h] === undefined ? '' : row[h]}</td>`).join('')}</tr>`).join('');
+    const bodyRows = data.slice(0, 20).map(row => {
+      const cells = headers.map(header => `<td>${row[header] === undefined ? '' : row[header]}</td>`).join('');
+      return `<tr>${cells}</tr>`;
+    }).join('');
     return `<table>${headerRow}<tbody>${bodyRows}</tbody></table>`;
   };
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
     if (!selectedFile) return;
 
@@ -63,128 +57,35 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
         toast({
             variant: "destructive",
             title: "Invalid File Type",
-            description: "Please upload a valid Excel or CSV file (.xlsx, .xls, .csv).",
+            description: "Please upload a valid Excel or CSV file.",
         });
         return;
     }
 
     resetState();
     setFile(selectedFile);
-    setIsLoading('reading');
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const fileContent = e.target?.result;
-        if (!fileContent) {
-            throw new Error("Could not read file content.");
-        }
-        
-        const workbook = xlsx.read(fileContent, { type: 'array' });
-        
-        const firstSheetName = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[firstSheetName];
-        
-        const jsonData: any[][] = xlsx.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
-
-        if (jsonData.length < 1) {
-            throw new Error("The selected sheet is empty.");
-        }
-        
-        const headers: string[] = jsonData[0].map(String);
-        const dataRows = jsonData.slice(1).map(rowArray => {
-          const row: {[key: string]: any} = {};
-          headers.forEach((header, index) => {
-            row[header] = rowArray[index];
-          });
-          return row;
-        });
-
-        setOriginalSheet({ data: dataRows, headers });
-        if (headers.length > 0) {
-          // You can set a default column to split here if needed, e.g.
-          // setColumnToSplit(headers[0]);
-        }
-        
-      } catch (err) {
-        const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during file processing.";
-        setError(errorMessage);
-        toast({
-            variant: "destructive",
-            title: "File Processing Error",
-            description: errorMessage,
-        });
-        resetState();
-      } finally {
-        setIsLoading('idle');
-      }
-    };
-    reader.onerror = () => {
-        toast({
-            variant: "destructive",
-            title: "File Read Error",
-            description: "Could not read the selected file.",
-        });
-        resetState();
-    };
-    
-    reader.readAsArrayBuffer(selectedFile);
-  };
-
-  const handleProcess = async () => {
-    if (!originalSheet || !columnToSplit) {
-      toast({
-        variant: "destructive",
-        title: "Processing Error",
-        description: "Please select a column to split.",
-      });
-      return;
-    }
-    
     setIsLoading('processing');
-    setProcessedSheet(null);
     setError(null);
 
     try {
-      // 1. Convert the entire sheet data to a TSV string to preserve structure
-      const allDataForTsv = [originalSheet.headers, ...originalSheet.data.map(row => originalSheet.headers.map(h => row[h]))];
-      const rawData = stringify(allDataForTsv, { delimiter: '\t' });
-      
-      // 2. Create a query for the AI
-      const query = `The user wants to split the column named "${columnToSplit}". Use the content of this column to generate new columns. The rest of the columns should be preserved.`;
-
-      // 3. Call the AI flow
-      const result = await filterExcelDataWithLlm({ rawData, query });
-
-      // 4. Set the processed sheet from the AI's direct output
+      const arrayBuffer = await selectedFile.arrayBuffer();
+      const result = await processExcelData({ fileBuffer: arrayBuffer });
+      if (result.error) {
+        throw new Error(result.error);
+      }
       setProcessedSheet({ data: result.data, headers: result.headers });
-
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during AI processing.";
+      const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during processing.";
       setError(errorMessage);
       toast({
           variant: "destructive",
-          title: "AI Processing Error",
+          title: "Processing Error",
           description: errorMessage,
       });
     } finally {
       setIsLoading('idle');
     }
   };
-  
-  useEffect(() => {
-    // This effect triggers the processing automatically when a column to split is selected.
-    if (originalSheet && columnToSplit) {
-      handleProcess();
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [columnToSplit]);
-
-
-  const originalPreviewContent = useMemo(() => {
-    if (!originalSheet) return '';
-    return generatePreviewHtml(originalSheet.data, originalSheet.headers);
-  }, [originalSheet]);
 
   const processedPreviewContent = useMemo(() => {
     if (!processedSheet) return '';
@@ -212,7 +113,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
       link.setAttribute('href', url);
-      const fileName = file ? file.name.replace(/\.(xlsx|xls|csv)$/, '_split_ai.xlsx') : 'data_split_ai.xlsx';
+      const fileName = file ? file.name.replace(/\.(xlsx|xls|csv)$/, '_processed.xlsx') : 'data_processed.xlsx';
       link.setAttribute('download', fileName);
       document.body.appendChild(link);
       link.click();
@@ -231,24 +132,30 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
     <Card className="w-full max-w-4xl mx-auto shadow-2xl">
       <CardHeader>
         <div className="flex items-center gap-2">
-            <BrainCircuit className="w-8 h-8 text-primary" />
-            <CardTitle className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">{title || 'Split Column with AI'}</CardTitle>
+            <FileSpreadsheet className="w-8 h-8 text-primary" />
+            <CardTitle className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">{title || 'Split Column'}</CardTitle>
         </div>
-        <CardDescription>อัปโหลดไฟล์, เลือกคอลัมน์ที่ต้องการแยก แล้วระบบจะใช้ AI แยกข้อมูลให้โดยอัตโนมัติ</CardDescription>
+        <CardDescription>อัปโหลดไฟล์ Excel เพื่อแยกข้อมูลในคอลัมน์โดยอัตโนมัติ</CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-6">
         {!file && (
           <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg border-border hover:border-primary transition-colors">
             <Upload className="w-12 h-12 text-muted-foreground mb-4" />
-             <h3 className="text-lg font-semibold mb-2">1. อัปโหลดไฟล์</h3>
+             <h3 className="text-lg font-semibold mb-2">อัปโหลดไฟล์ของคุณ</h3>
             <Button onClick={handleFileSelect} disabled={isLoading !== 'idle'}>
-              {isLoading === 'reading' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-              {isLoading === 'reading' ? 'กำลังอ่านไฟล์...' : 'อัปโหลดไฟล์ Excel/CSV'}
+              {isLoading === 'processing' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+              {isLoading === 'processing' ? 'กำลังประมวลผล...' : 'เลือกไฟล์ Excel/CSV'}
             </Button>
             <p className="text-xs text-muted-foreground mt-2">ไฟล์ .xlsx, .xls, หรือ .csv เท่านั้น</p>
             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".xlsx,.xls,.csv" />
           </div>
+        )}
+
+        {file && !processedSheet && isLoading !== 'processing' && (
+             <div className="p-4 border rounded-lg bg-destructive/10 text-destructive">
+                <p>เกิดข้อผิดพลาดในการประมวลผลไฟล์: {error || "Unknown error"}</p>
+             </div>
         )}
         
         {file && (
@@ -258,8 +165,8 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
                         <FileCheck2 className="h-8 w-8 text-green-500" />
                         <div>
                             <p className="font-semibold">{file.name}</p>
-                            <p className="text-sm text-muted-foreground">
-                                {originalSheet ? `${originalSheet.data.length} แถว.` : 'พร้อมที่จะประมวลผล'}
+                             <p className="text-sm text-muted-foreground">
+                                {isLoading === 'processing' ? 'กำลังประมวลผล...' : (processedSheet ? `${processedSheet.data.length} แถวที่ประมวลผลแล้ว` : 'พร้อมที่จะประมวลผล')}
                             </p>
                         </div>
                     </div>
@@ -271,33 +178,10 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
             </div>
         )}
         
-        {originalSheet && (
-          <div className="space-y-4 my-4">
-            <div>
-              <h3 className="text-lg font-semibold mb-2">2. เลือกคอลัมน์ที่จะแยก</h3>
-              <div className="p-4 border rounded-md">
-                  <div className="space-y-2">
-                    <Label htmlFor="column-to-split">เลือกคอลัมน์ที่มีข้อมูลที่ต้องการแยก</Label>
-                    <Select value={columnToSplit} onValueChange={setColumnToSplit}>
-                      <SelectTrigger id="column-to-split">
-                        <SelectValue placeholder="เลือกคอลัมน์" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {originalSheet.headers.map((header, index) => (
-                          <SelectItem key={`${header}-${index}`} value={header}>{header}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-              </div>
-            </div>
-          </div>
-        )}
-        
         {isLoading === 'processing' && (
             <div className="flex flex-col items-center justify-center p-8 space-y-4">
               <Loader2 className="w-12 h-12 text-primary animate-spin" />
-              <p className="text-lg font-semibold text-muted-foreground">กำลังประมวลผลด้วย AI...</p>
+              <p className="text-lg font-semibold text-muted-foreground">กำลังประมวลผลข้อมูล...</p>
               <p className="text-sm text-muted-foreground">กรุณารอสักครู่ ระบบกำลังแยกข้อมูลของคุณ</p>
             </div>
         )}
@@ -306,8 +190,8 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
             <>
                 <div>
                     <h3 className="text-lg font-semibold mb-2 mt-4">ตัวอย่างข้อมูลที่ประมวลผลแล้ว</h3>
-                    <p className="text-sm text-muted-foreground mb-4">นี่คือผลลัพธ์จาก AI (สูงสุด 10 แถว)</p>
-                    <ScrollArea className="h-64 border rounded-md">
+                    <p className="text-sm text-muted-foreground mb-4">นี่คือผลลัพธ์ 20 แถวแรก</p>
+                    <ScrollArea className="h-96 border rounded-md">
                         <div className="p-1 preview-table" dangerouslySetInnerHTML={{ __html: processedPreviewContent }} />
                     </ScrollArea>
                 </div>
@@ -320,7 +204,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
             <div className="flex w-full justify-center">
                  <Button onClick={handleDownload} disabled={processedSheet.data.length === 0} size="lg" variant="success">
                     <Download className="mr-2 h-4 w-4" />
-                    ดาวน์โหลด XLSX
+                    ดาวน์โหลดไฟล์ XLSX ที่ประมวลผลแล้ว
                 </Button>
             </div>
         </CardFooter>
