@@ -187,7 +187,7 @@ export default function SplitColumnConverter({ title }: { title?: string }) {
       <CardHeader>
         <div className="flex items-center gap-2">
             <FileSpreadsheet className="w-8 h-8 text-primary" />
-            <CardTitle className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">{title || 'Split Column'}</CardTitle>
+            <CardTitle className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">{title || 'แยกคอลัมน์'}</CardTitle>
         </div>
         <CardDescription>อัปโหลดไฟล์ Excel, เลือกคอลัมน์, และระบบจะทำการแยกข้อมูลในคอลัมน์นั้นให้โดยอัตโนมัติ</CardDescription>
       </CardHeader>
