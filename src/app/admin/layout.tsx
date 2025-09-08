@@ -12,13 +12,14 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { FileSpreadsheet, Home, BookKey, GanttChartSquare } from 'lucide-react';
+import { FileSpreadsheet, Home, BookKey, GanttChartSquare, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const menuItems = [
   { href: '/admin', label: 'Excel Converter', icon: Home },
   { href: '/admin/hs', label: 'แยกคอลัมน์', icon: FileSpreadsheet },
+  { href: '/admin/customer-info', label: 'สกัดข้อมูลลูกค้า', icon: Users },
   { href: '/admin/iv', label: 'IV ขายเชื่อ', icon: FileSpreadsheet },
   { href: '/admin/hp', label: 'HP ซื้อสด', icon: FileSpreadsheet },
   { href: '/admin/rr', label: 'RR ซื้อเชื่อ', icon: FileSpreadsheet },
