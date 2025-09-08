@@ -21,7 +21,7 @@ export const CustomerInfoOutputSchema = z.object({
     socialMedia: z.string().optional().describe('The social media handle or name, if provided (e.g., Facebook, Line, etc.).'),
   }).describe('Contact information for the customer.'),
   order: z.object({
-    items: z.array(z.string()).describe('A list of all items in the order.'),
+    items: z.array(z.string()).describe('A list of all items in the order, including any free or bonus items.'),
     paymentMethod: z.string().optional().describe('The payment method (e.g., "เก็บเงินปลายทาง", "โอนเงิน").'),
     totalPrice: z.string().optional().describe('The total price of the order, including currency and units.'),
   }).describe('Details about the order.'),
@@ -45,9 +45,10 @@ CRITICAL INSTRUCTIONS:
 1.  Analyze the entire text block to identify each piece of information.
 2.  Extract the data and populate the corresponding fields in the JSON output.
 3.  If a piece of information is not present in the text, leave the corresponding field empty or as null.
-4.  For order items, list each distinct item as a separate string in the 'items' array.
-5.  Combine all relevant parts of the address into a single string.
-6.  The total price should be extracted as a string, exactly as it appears.
+4.  **Full Name:** Combine all parts of the customer's name (first name, last name, title) into the single 'name' field.
+5.  **Full Address:** Combine all lines and parts of the address into a single string for the 'address' field.
+6.  **All Items:** For order items, list each distinct item, including any "แถม" (bonus/free) items, as a separate string in the 'items' array.
+7.  The total price should be extracted as a string, exactly as it appears in the text.
 
 Text to process:
 {{{input}}}
