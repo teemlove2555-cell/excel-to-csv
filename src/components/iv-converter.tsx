@@ -73,7 +73,6 @@ export default function IvConverter({ title }: { title?: string }) {
         }
         const worksheet = wb.Sheets[sheetName];
         
-        // Use header: 1 to get an array of arrays
         const dataAsArray: any[][] = xlsx.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
 
         if (dataAsArray.length === 0) {
@@ -83,7 +82,6 @@ export default function IvConverter({ title }: { title?: string }) {
             return;
         }
 
-        // Find the first row that is not entirely empty, this will be our header
         let headerRowIndex = -1;
         let headers: string[] = [];
         for (let i = 0; i < dataAsArray.length; i++) {
@@ -99,7 +97,6 @@ export default function IvConverter({ title }: { title?: string }) {
              throw new Error("Could not find a valid header row in the sheet.");
         }
         
-        // Convert the rest of the data into an array of objects
         const jsonData = dataAsArray.slice(headerRowIndex + 1).map(row => {
             const rowObject: Record<string, any> = {};
             headers.forEach((header, index) => {
@@ -201,7 +198,7 @@ export default function IvConverter({ title }: { title?: string }) {
                 if (sourceHeader && originalRow.hasOwnProperty(sourceHeader)) {
                     newRow[templateHeader] = originalRow[sourceHeader];
                 } else {
-                    newRow[templateHeader] = ''; // Keep it blank if not mapped or not found
+                    newRow[templateHeader] = ''; 
                 }
             }
             return newRow;
@@ -317,7 +314,7 @@ export default function IvConverter({ title }: { title?: string }) {
               <h3 className="text-lg font-semibold mb-2">2. จับคู่คอลัมน์</h3>
               <p className="text-sm text-muted-foreground mb-4">เลือกคอลัมน์จากไฟล์ของคุณ (Source) ให้ตรงกับคอลัมน์เป้าหมาย (Target)</p>
               <ScrollArea className="h-72 p-4 border rounded-md">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+                <div className="grid grid-cols-1 gap-4">
                     {TEMPLATE_HEADERS.map(templateHeader => (
                       <div key={templateHeader} className="space-y-2">
                         <Label htmlFor={`map-${templateHeader}`}>
