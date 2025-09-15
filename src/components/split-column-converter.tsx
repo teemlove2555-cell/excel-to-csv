@@ -161,8 +161,9 @@ export default function SplitColumnConverter({ title }: { title?: string, target
       const arrayBuffer = await selectedFile.arrayBuffer();
       const wb = xlsx.read(arrayBuffer, { type: 'buffer' });
       setWorkbook(wb);
-      setSheetNames(wb.SheetNames);
-      const firstSheetName = wb.SheetNames[0];
+      const names = wb.SheetNames;
+      setSheetNames(names);
+      const firstSheetName = names[0];
 
       if (firstSheetName) {
         setSelectedSheet(firstSheetName);
@@ -185,8 +186,8 @@ export default function SplitColumnConverter({ title }: { title?: string, target
 
   const handleSheetChange = async (sheetName: string) => {
     if (workbook && sheetName) {
-        setSelectedSheet(sheetName);
         setOriginalSheet(null);
+        setSelectedSheet(sheetName);
         await processSheet(workbook, sheetName);
     }
   }
@@ -361,3 +362,5 @@ export default function SplitColumnConverter({ title }: { title?: string, target
     </Card>
   );
 }
+
+    

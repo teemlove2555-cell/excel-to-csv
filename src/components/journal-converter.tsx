@@ -82,7 +82,7 @@ export default function JournalConverter({ title }: { title?: string }) {
             throw new Error(`Sheet "${sheetName}" not found in the workbook.`);
         }
         const worksheet = wb.Sheets[sheetName];
-        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
+        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { raw: false, defval: '' });
 
         if (jsonData.length === 0) {
             setOriginalSheet({ data: [], headers: [] });
@@ -95,8 +95,8 @@ export default function JournalConverter({ title }: { title?: string }) {
             return;
         }
 
-        const headers: string[] = Object.keys(jsonData[0]);
-        setOriginalSheet({ data: jsonData, headers });
+        const headers: string[] = Object.keys(jsonData[0] || {});
+        setOriginalSheet({ data: jsonData, headers: headers.filter(h => h) });
         setDebitColumn('');
         setCreditColumn('');
         setProcessedData(null);
@@ -140,11 +140,12 @@ export default function JournalConverter({ title }: { title?: string }) {
             throw new Error("Could not read file content.");
         }
         
-        const wb = xlsx.read(fileContent, { type: 'array', cellDates: true });
+        const wb = xlsx.read(fileContent, { type: 'array' });
         
         setWorkbook(wb);
-        setSheetNames(wb.SheetNames);
-        const firstSheetName = wb.SheetNames[0];
+        const names = wb.SheetNames;
+        setSheetNames(names);
+        const firstSheetName = names[0];
 
         if (firstSheetName) {
             setSelectedSheet(firstSheetName);
@@ -177,8 +178,8 @@ export default function JournalConverter({ title }: { title?: string }) {
 
   const handleSheetChange = useCallback((sheetName: string) => {
     if (workbook && sheetName) {
-        setSelectedSheet(sheetName);
         setOriginalSheet(null);
+        setSelectedSheet(sheetName);
         processSheet(workbook, sheetName);
     }
   }, [workbook, processSheet]);
@@ -274,6 +275,7 @@ export default function JournalConverter({ title }: { title?: string }) {
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
       const fileName = file ? file.name.replace(/\.(xlsx|xls|csv)$/, '_journal.xlsx') : 'journal.xlsx';
+      link.setAttribute('href', url);
       link.setAttribute('download', fileName);
       document.body.appendChild(link);
       link.click();
@@ -370,7 +372,7 @@ export default function JournalConverter({ title }: { title?: string }) {
                     <Select value={creditColumn} onValueChange={setCreditColumn}>
                       <SelectTrigger id="credit-column">
                         <SelectValue placeholder="เลือกคอลัมน์" />
-                      </SelectTrigger>
+                      </Trigger>
                       <SelectContent>
                         {originalSheet.headers.map((header, index) => (
                           <SelectItem key={`credit-${header}-${index}`} value={header}>{header}</SelectItem>

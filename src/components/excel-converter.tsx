@@ -148,7 +148,7 @@ export default function ExcelConverter({ title }: { title?: string }) {
     }
   };
 
-  const processSheet = (wb: xlsx.WorkBook, sheetName: string) => {
+  const processSheet = useCallback((wb: xlsx.WorkBook, sheetName: string) => {
     try {
         if (!wb.SheetNames.includes(sheetName)) {
             throw new Error(`Sheet "${sheetName}" not found in the workbook.`);
@@ -168,8 +168,8 @@ export default function ExcelConverter({ title }: { title?: string }) {
         }
 
         const processedData = processDataWithFormattedDates(jsonData);
-        const headers = Object.keys(processedData[0]);
-        setSheetData({ data: processedData, headers });
+        const headers = Object.keys(processedData[0] || {});
+        setSheetData({ data: processedData, headers: headers.filter(h => h) });
         setSelectedHeaders(headers); // Select all by default
         setError(null);
     } catch (err) {
@@ -183,7 +183,7 @@ export default function ExcelConverter({ title }: { title?: string }) {
         setSheetData(null);
         setSelectedHeaders([]);
     }
-  }
+  }, [toast]);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
@@ -206,12 +206,13 @@ export default function ExcelConverter({ title }: { title?: string }) {
     reader.onload = (e) => {
       try {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
-        const wb = xlsx.read(data, { type: 'array', cellDates: true });
+        const wb = xlsx.read(data, { type: 'array' });
         
         setWorkbook(wb);
-        setSheetNames(wb.SheetNames);
+        const names = wb.SheetNames;
+        setSheetNames(names);
         
-        const firstSheetName = wb.SheetNames[0];
+        const firstSheetName = names[0];
         if(firstSheetName) {
             setSelectedSheet(firstSheetName);
             processSheet(wb, firstSheetName);
@@ -243,7 +244,7 @@ export default function ExcelConverter({ title }: { title?: string }) {
     reader.readAsArrayBuffer(selectedFile);
   };
   
-  const handleSheetChange = (sheetName: string) => {
+  const handleSheetChange = useCallback((sheetName: string) => {
     if (workbook && sheetName) {
         setIsLoading('reading');
         setSelectedSheet(sheetName);
@@ -253,7 +254,7 @@ export default function ExcelConverter({ title }: { title?: string }) {
         processSheet(workbook, sheetName);
         setIsLoading('idle');
     }
-  }
+  }, [workbook, processSheet]);
 
   const handleToggleHeader = (header: string) => {
     setSelectedHeaders(prev => 
@@ -349,6 +350,7 @@ export default function ExcelConverter({ title }: { title?: string }) {
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
       const fileName = file ? file.name.replace(/\.(xlsx|xls)$/, '_modified.xlsx') : 'data.xlsx';
+      link.setAttribute('href', url);
       link.setAttribute('download', fileName);
       document.body.appendChild(link);
       link.click();

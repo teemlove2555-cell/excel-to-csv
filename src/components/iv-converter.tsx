@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from 'react';
@@ -77,7 +78,7 @@ export default function IvConverter({ title }: { title?: string }) {
             throw new Error(`Sheet "${sheetName}" not found in the workbook.`);
         }
         const worksheet = wb.Sheets[sheetName];
-        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
+        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { raw: false, defval: '' });
 
         if (jsonData.length === 0) {
             setOriginalSheet({ data: [], headers: [] });
@@ -90,8 +91,8 @@ export default function IvConverter({ title }: { title?: string }) {
             return;
         }
 
-        const headers = Object.keys(jsonData[0]);
-        setOriginalSheet({ data: jsonData, headers });
+        const headers = Object.keys(jsonData[0] || {});
+        setOriginalSheet({ data: jsonData, headers: headers.filter(h => h) });
         setError(null);
     } catch (err) {
         const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during sheet processing.";
@@ -129,11 +130,12 @@ export default function IvConverter({ title }: { title?: string }) {
     reader.onload = (e) => {
       try {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
-        const wb = xlsx.read(data, { type: 'array', cellDates: true });
+        const wb = xlsx.read(data, { type: 'array' });
         
         setWorkbook(wb);
-        setSheetNames(wb.SheetNames);
-        const firstSheetName = wb.SheetNames[0];
+        const names = wb.SheetNames;
+        setSheetNames(names);
+        const firstSheetName = names[0];
 
         if (firstSheetName) {
             setSelectedSheet(firstSheetName);
@@ -166,10 +168,10 @@ export default function IvConverter({ title }: { title?: string }) {
   
   const handleSheetChange = useCallback((sheetName: string) => {
     if (workbook && sheetName) {
-        setSelectedSheet(sheetName);
         setOriginalSheet(null);
-        setProcessedData(null);
         setHeaderMapping(TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {}));
+        setProcessedData(null);
+        setSelectedSheet(sheetName);
         processSheet(workbook, sheetName);
     }
   }, [workbook, processSheet]);
@@ -242,6 +244,7 @@ export default function IvConverter({ title }: { title?: string }) {
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
       const fileName = file ? file.name.replace(/\.(xlsx|xls|csv)$/, '_iv_mapped.xlsx') : 'iv_mapped.xlsx';
+      link.setAttribute('href', url);
       link.setAttribute('download', fileName);
       document.body.appendChild(link);
       link.click();
@@ -387,3 +390,5 @@ export default function IvConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
+    
