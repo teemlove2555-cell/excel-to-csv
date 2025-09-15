@@ -8,7 +8,6 @@ import { useToast } from "@/hooks/use-toast";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Upload, FileCheck2, Loader2, Download, X, Settings, FileSpreadsheet } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
@@ -65,13 +64,14 @@ export default function IvConverter({ title }: { title?: string }) {
     return `<table>${headerRow}<tbody>${bodyRows}</tbody></table>`;
   };
 
-  const processSheet = useCallback((wb: xlsx.WorkBook, sheetName: string) => {
+  const processSheet = useCallback((wb: xlsx.WorkBook) => {
     setIsLoading('reading');
     try {
-        if (!wb.SheetNames.includes(sheetName)) {
-            throw new Error(`Sheet "${sheetName}" not found in the workbook.`);
+        const firstSheetName = wb.SheetNames[0];
+        if (!firstSheetName) {
+            throw new Error("No sheets found in the workbook.");
         }
-        const worksheet = wb.Sheets[sheetName];
+        const worksheet = wb.Sheets[firstSheetName];
         
         const dataAsArray: any[][] = xlsx.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
 
@@ -86,7 +86,6 @@ export default function IvConverter({ title }: { title?: string }) {
         let headers: string[] = [];
         for (let i = 0; i < dataAsArray.length; i++) {
             const row = dataAsArray[i];
-            // Find the first row with at least one non-empty cell
             if (row.some(cell => cell !== '')) {
                 headerRowIndex = i;
                 headers = row.map(String).filter(h => h && !h.startsWith('__EMPTY'));
@@ -99,7 +98,6 @@ export default function IvConverter({ title }: { title?: string }) {
         }
         
         const jsonData = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
-
 
         setOriginalSheet({ data: jsonData, headers });
         setHeaderMapping(TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {}));
@@ -142,15 +140,7 @@ export default function IvConverter({ title }: { title?: string }) {
       try {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
         const wb = xlsx.read(data, { type: 'array'});
-        
-        const firstSheetName = wb.SheetNames[0];
-
-        if (firstSheetName) {
-            processSheet(wb, firstSheetName);
-        } else {
-            throw new Error("No sheets found in Excel file.");
-        }
-
+        processSheet(wb);
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during file processing.";
         setError(errorMessage);
@@ -178,7 +168,7 @@ export default function IvConverter({ title }: { title?: string }) {
   };
 
   const handleProcess = useCallback(() => {
-    if (!originalSheet || !Object.values(headerMapping).some(v => v !== null)) {
+    if (!originalSheet) {
       setProcessedData(null);
       return;
     }
@@ -216,8 +206,10 @@ export default function IvConverter({ title }: { title?: string }) {
   }, [originalSheet, headerMapping, toast]);
   
   useEffect(() => {
-    handleProcess();
-  }, [headerMapping, handleProcess]);
+    if (originalSheet) {
+      handleProcess();
+    }
+  }, [headerMapping, originalSheet, handleProcess]);
 
 
   const processedPreviewContent = useMemo(() => {
@@ -343,9 +335,9 @@ export default function IvConverter({ title }: { title?: string }) {
                 <div>
                     <h3 className="text-lg font-semibold mb-2 mt-4">3. ตัวอย่างข้อมูลที่จับคู่แล้ว</h3>
                     <p className="text-sm text-muted-foreground mb-4">นี่คือตัวอย่างข้อมูล 10 แถวแรกตามรูปแบบใหม่</p>
-                    <ScrollArea className="h-80 border rounded-md">
+                    <div className="h-80 border rounded-md overflow-auto">
                         <div className="p-1 preview-table" dangerouslySetInnerHTML={{ __html: processedPreviewContent }} />
-                    </ScrollArea>
+                    </div>
                 </div>
             </>
         )}
@@ -364,3 +356,5 @@ export default function IvConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
+    
