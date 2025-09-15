@@ -220,8 +220,10 @@ export default function IvConverter({ title }: { title?: string }) {
   }, [originalSheet, headerMapping, toast]);
   
   useEffect(() => {
-    handleProcess();
-  }, [headerMapping, handleProcess]);
+    if (originalSheet) {
+      handleProcess();
+    }
+  }, [headerMapping, originalSheet, handleProcess]);
 
 
   const processedPreviewContent = useMemo(() => {
@@ -265,10 +267,6 @@ export default function IvConverter({ title }: { title?: string }) {
     }
   };
 
-  const isProcessable = useMemo(() => {
-    return Object.values(headerMapping).some(v => v !== null);
-  }, [headerMapping]);
-
   return (
     <Card className="w-full max-w-6xl mx-auto shadow-2xl">
       <CardHeader>
@@ -280,7 +278,7 @@ export default function IvConverter({ title }: { title?: string }) {
       </CardHeader>
 
       <CardContent className="space-y-6">
-        {!file && (
+        {!file ? (
           <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg border-border hover:border-primary transition-colors">
             <Upload className="w-12 h-12 text-muted-foreground mb-4" />
              <h3 className="text-lg font-semibold mb-2">1. อัปโหลดไฟล์ Excel</h3>
@@ -291,9 +289,7 @@ export default function IvConverter({ title }: { title?: string }) {
             <p className="text-xs text-muted-foreground mt-2">.xlsx, .xls, .csv</p>
             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".xlsx,.xls,.csv" />
           </div>
-        )}
-        
-        {file && (
+        ) : (
             <div className="p-4 border rounded-lg bg-secondary/30 space-y-4">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -313,41 +309,40 @@ export default function IvConverter({ title }: { title?: string }) {
             </div>
         )}
         
-        {originalSheet && (
-          <div className="space-y-4 my-4">
-            <div>
-              <h3 className="text-lg font-semibold mb-2">2. จับคู่คอลัมน์</h3>
-              <p className="text-sm text-muted-foreground mb-4">เลือกคอลัมน์จากไฟล์ของคุณ (Source) ให้ตรงกับคอลัมน์เป้าหมาย (Target)</p>
-              <ScrollArea className="h-72 p-4 border rounded-md">
-                <div className="grid grid-cols-1 gap-4">
-                    {TEMPLATE_HEADERS.map(templateHeader => (
-                      <div key={templateHeader} className="space-y-2">
-                        <Label htmlFor={`map-${templateHeader}`}>
-                            {templateHeader} <span className="text-muted-foreground text-xs">(Target)</span>
-                        </Label>
-                        <Select
-                            value={headerMapping[templateHeader] || ''}
-                            onValueChange={(value) => handleMappingChange(templateHeader, value)}
-                        >
-                          <SelectTrigger id={`map-${templateHeader}`}>
-                            <SelectValue placeholder="เลือกคอลัมน์ต้นทาง" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="null">-- ไม่ต้องเลือก --</SelectItem>
-                            {originalSheet.headers.map((sourceHeader, index) => (
-                              <SelectItem key={`${sourceHeader}-${index}`} value={sourceHeader}>
-                                {sourceHeader}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    ))}
-                </div>
-              </ScrollArea>
-            </div>
+        <div className="space-y-4 my-4">
+          <div>
+            <h3 className="text-lg font-semibold mb-2">2. จับคู่คอลัมน์</h3>
+            <p className="text-sm text-muted-foreground mb-4">เลือกคอลัมน์จากไฟล์ของคุณ (Source) ให้ตรงกับคอลัมน์เป้าหมาย (Target)</p>
+            <ScrollArea className="h-72 p-4 border rounded-md">
+              <div className="grid grid-cols-1 gap-4">
+                  {TEMPLATE_HEADERS.map(templateHeader => (
+                    <div key={templateHeader} className="space-y-2">
+                      <Label htmlFor={`map-${templateHeader}`}>
+                          {templateHeader} <span className="text-muted-foreground text-xs">(Target)</span>
+                      </Label>
+                      <Select
+                          value={headerMapping[templateHeader] || ''}
+                          onValueChange={(value) => handleMappingChange(templateHeader, value)}
+                          disabled={!originalSheet}
+                      >
+                        <SelectTrigger id={`map-${templateHeader}`}>
+                          <SelectValue placeholder="เลือกคอลัมน์ต้นทาง" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="null">-- ไม่ต้องเลือก --</SelectItem>
+                          {originalSheet?.headers.map((sourceHeader, index) => (
+                            <SelectItem key={`${sourceHeader}-${index}`} value={sourceHeader}>
+                              {sourceHeader}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ))}
+              </div>
+            </ScrollArea>
           </div>
-        )}
+        </div>
         
         {processedData && (
             <>
@@ -375,5 +370,3 @@ export default function IvConverter({ title }: { title?: string }) {
     </Card>
   );
 }
-
-    
