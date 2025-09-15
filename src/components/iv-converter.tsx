@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from 'react';
-import { useState, useRef, useMemo, useCallback } from 'react';
+import { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import * as xlsx from 'xlsx';
 import { useToast } from "@/hooks/use-toast";
 
@@ -181,9 +181,9 @@ export default function IvConverter({ title }: { title?: string }) {
     setHeaderMapping(prev => ({ ...prev, [templateHeader]: sourceHeader }));
   };
 
-  const handleProcess = () => {
-    if (!originalSheet) {
-      toast({ variant: "destructive", title: "No data to process" });
+  const handleProcess = useCallback(() => {
+    if (!originalSheet || !Object.values(headerMapping).some(v => v !== null)) {
+      setProcessedData(null);
       return;
     }
     
@@ -217,8 +217,13 @@ export default function IvConverter({ title }: { title?: string }) {
     } finally {
       setIsLoading('idle');
     }
-  };
+  }, [originalSheet, headerMapping, toast]);
   
+  useEffect(() => {
+    handleProcess();
+  }, [headerMapping, handleProcess]);
+
+
   const processedPreviewContent = useMemo(() => {
     if (!processedData) return '';
     return generatePreviewHtml(processedData, TEMPLATE_HEADERS);
@@ -340,12 +345,6 @@ export default function IvConverter({ title }: { title?: string }) {
                     ))}
                 </div>
               </ScrollArea>
-               <div className="flex justify-center mt-4">
-                    <Button onClick={handleProcess} disabled={isLoading !== 'idle' || !isProcessable}>
-                      {isLoading === 'processing' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Settings className="mr-2 h-4 w-4" />}
-                      ประมวลผลและดูตัวอย่าง
-                    </Button>
-                </div>
             </div>
           </div>
         )}
