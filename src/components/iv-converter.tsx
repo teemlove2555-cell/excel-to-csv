@@ -86,6 +86,7 @@ export default function IvConverter({ title }: { title?: string }) {
         let headers: string[] = [];
         for (let i = 0; i < dataAsArray.length; i++) {
             const row = dataAsArray[i];
+            // Find the first row with at least one non-empty cell
             if (row.some(cell => cell !== '')) {
                 headerRowIndex = i;
                 headers = row.map(String).filter(h => h && !h.startsWith('__EMPTY'));
@@ -97,13 +98,8 @@ export default function IvConverter({ title }: { title?: string }) {
              throw new Error("Could not find a valid header row in the sheet.");
         }
         
-        const jsonData = dataAsArray.slice(headerRowIndex + 1).map(row => {
-            const rowObject: Record<string, any> = {};
-            headers.forEach((header, index) => {
-                rowObject[header] = row[index] || '';
-            });
-            return rowObject;
-        });
+        const jsonData = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
+
 
         setOriginalSheet({ data: jsonData, headers });
         setHeaderMapping(TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {}));
@@ -220,10 +216,8 @@ export default function IvConverter({ title }: { title?: string }) {
   }, [originalSheet, headerMapping, toast]);
   
   useEffect(() => {
-    if (originalSheet) {
-      handleProcess();
-    }
-  }, [headerMapping, originalSheet, handleProcess]);
+    handleProcess();
+  }, [headerMapping, handleProcess]);
 
 
   const processedPreviewContent = useMemo(() => {
@@ -313,7 +307,7 @@ export default function IvConverter({ title }: { title?: string }) {
           <div>
             <h3 className="text-lg font-semibold mb-2">2. จับคู่คอลัมน์</h3>
             <p className="text-sm text-muted-foreground mb-4">เลือกคอลัมน์จากไฟล์ของคุณ (Source) ให้ตรงกับคอลัมน์เป้าหมาย (Target)</p>
-            <ScrollArea className="h-72 p-4 border rounded-md">
+            <div className="p-4 border rounded-md">
               <div className="grid grid-cols-1 gap-4">
                   {TEMPLATE_HEADERS.map(templateHeader => (
                     <div key={templateHeader} className="space-y-2">
@@ -340,7 +334,7 @@ export default function IvConverter({ title }: { title?: string }) {
                     </div>
                   ))}
               </div>
-            </ScrollArea>
+            </div>
           </div>
         </div>
         
