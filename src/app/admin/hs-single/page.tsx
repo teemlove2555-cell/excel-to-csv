@@ -1,10 +1,10 @@
 
-import ExcelConverter from '@/components/excel-converter';
+import HsSingleConverter from '@/components/hs-single-converter';
 
 export default function HsSinglePage() {
   return (
     <main className="w-full">
-      <ExcelConverter title="Excel file HS ขายสด" />
+      <HsSingleConverter title="Excel file HS ขายสด" />
     </main>
   );
 }
