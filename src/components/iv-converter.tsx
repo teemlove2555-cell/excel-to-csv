@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from 'react';
@@ -218,7 +219,14 @@ export default function IvConverter({ title }: { title?: string }) {
             for (const templateHeader of TEMPLATE_HEADERS) {
                 const sourceHeader = headerMapping[templateHeader];
                 let value = '';
-                if (sourceHeader && originalRow[sourceHeader] !== undefined) {
+
+                if (templateHeader === 'รหัสสินค้า') {
+                    value = '4100-01';
+                } else if (templateHeader === 'ชื่อสินค้า') {
+                    value = 'รายได้จากการขายสินค้า';
+                } else if (templateHeader === 'จำนวน') {
+                    value = 1;
+                } else if (sourceHeader && originalRow[sourceHeader] !== undefined) {
                     value = originalRow[sourceHeader];
                 }
                 
@@ -397,3 +405,5 @@ export default function IvConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
+    
