@@ -72,20 +72,42 @@ export default function IvConverter({ title }: { title?: string }) {
             throw new Error(`Sheet "${sheetName}" not found in the workbook.`);
         }
         const worksheet = wb.Sheets[sheetName];
-        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { raw: false, defval: '' });
+        
+        // Use header: 1 to get an array of arrays
+        const dataAsArray: any[][] = xlsx.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
 
-        if (jsonData.length === 0) {
+        if (dataAsArray.length === 0) {
             setOriginalSheet({ data: [], headers: [] });
-            toast({
-                variant: "default",
-                title: "Sheet is empty",
-                description: `Sheet "${sheetName}" has no data.`,
-            });
+            toast({ variant: "default", title: "Sheet is empty" });
             setIsLoading('idle');
             return;
         }
 
-        const headers = (Object.keys(jsonData[0] || {})).filter(h => h && !h.startsWith('__EMPTY'));
+        // Find the first row that is not entirely empty, this will be our header
+        let headerRowIndex = -1;
+        let headers: string[] = [];
+        for (let i = 0; i < dataAsArray.length; i++) {
+            const row = dataAsArray[i];
+            if (row.some(cell => cell !== '')) {
+                headerRowIndex = i;
+                headers = row.map(String).filter(h => h && !h.startsWith('__EMPTY'));
+                break;
+            }
+        }
+        
+        if (headerRowIndex === -1) {
+             throw new Error("Could not find a valid header row in the sheet.");
+        }
+        
+        // Convert the rest of the data into an array of objects
+        const jsonData = dataAsArray.slice(headerRowIndex + 1).map(row => {
+            const rowObject: Record<string, any> = {};
+            headers.forEach((header, index) => {
+                rowObject[header] = row[index] || '';
+            });
+            return rowObject;
+        });
+
         setOriginalSheet({ data: jsonData, headers });
         setHeaderMapping(TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {}));
         setProcessedData(null);
@@ -357,7 +379,5 @@ export default function IvConverter({ title }: { title?: string }) {
     </Card>
   );
 }
-
-    
 
     
