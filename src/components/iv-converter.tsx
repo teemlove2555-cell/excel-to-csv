@@ -233,7 +233,7 @@ export default function IvConverter({ title }: { title?: string }) {
             for (const templateHeader of TEMPLATE_HEADERS) {
                 const sourceHeader = headerMapping[templateHeader];
                 let value = '';
-                if (sourceHeader && originalRow.hasOwnProperty(sourceHeader)) {
+                if (sourceHeader && originalRow[sourceHeader] !== undefined) {
                     value = originalRow[sourceHeader];
                 }
                 
