@@ -27,68 +27,42 @@ const formatDateValue = (value: any): string => {
     if (value === null || value === undefined || value === '') return '';
 
     let date: Date | null = null;
-    
-    // Attempt to parse string first, this is the most common case from sheet_to_json with raw: false
-    if (typeof value === 'string') {
-        // Handle common Excel date-time format that might come as string
-        const excelDateTimeMatch = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s+(\d{1,2}):(\d{2})$/);
-        if (excelDateTimeMatch) {
-            const [, day, month, year, hours, minutes] = excelDateTimeMatch;
-            const fullYear = year.length === 2 ? parseInt(year, 10) + 2000 : parseInt(year, 10);
-            const parsed = new Date(fullYear, parseInt(month, 10) - 1, parseInt(day, 10), parseInt(hours, 10), parseInt(minutes, 10));
-            if (isValid(parsed)) {
-                date = parsed;
-            }
-        }
-    
-        // If not a special string, try ISO and other common formats
-        if (!date) {
-             const isoAttempt = parseISO(value);
-            if (isValid(isoAttempt)) {
-                date = isoAttempt;
-            } else {
-                const commonFormats = [
-                    'yyyy-MM-dd HH:mm:ss',
-                    'yyyy-MM-dd HH:mm',
-                    'yyyy-MM-dd',
-                    'MM/dd/yyyy HH:mm:ss',
-                    'MM/dd/yyyy',
-                    'M/d/yy',
-                    'dd/MM/yyyy',
-                    'dd-MM-yyyy',
-                    'd/M/yyyy'
-                ];
 
-                for (const fmt of commonFormats) {
-                    const parsed = parse(value, fmt, new Date());
-                    if (isValid(parsed)) {
-                        date = parsed;
-                        break;
-                    }
-                }
-            }
-        }
-    }
-    // It's already a valid date object from xlsx library with cellDates: true
-    else if (value instanceof Date) {
+    if (value instanceof Date) {
         if (isValid(value)) {
             date = value;
         }
-    } 
-    // It's an Excel serial date number
-    else if (typeof value === 'number' && value > 0) {
+    } else if (typeof value === 'string') {
+        const isoAttempt = parseISO(value);
+        if (isValid(isoAttempt)) {
+            date = isoAttempt;
+        } else {
+            const commonFormats = [
+                'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd HH:mm', 'yyyy-MM-dd',
+                'MM/dd/yyyy HH:mm:ss', 'MM/dd/yyyy', 'M/d/yy',
+                'dd/MM/yyyy', 'dd-MM-yyyy', 'd/M/yyyy'
+            ];
+            for (const fmt of commonFormats) {
+                const parsed = parse(value, fmt, new Date());
+                if (isValid(parsed)) {
+                    date = parsed;
+                    break;
+                }
+            }
+        }
+    } else if (typeof value === 'number' && value > 0) {
+        // Excel serial date number
         const excelEpoch = new Date(Date.UTC(1899, 11, 30));
         const jsDate = new Date(excelEpoch.getTime() + value * 86400000);
-        if (isValid(jsDate) && jsDate.getUTCFullYear() > 1899 && jsDate.getUTCFullYear() < 2200) {
+        if (isValid(jsDate)) {
              date = jsDate;
         }
     }
-    
+
     if (date && isValid(date)) {
         return format(date, 'dd/MM/yy');
     }
 
-    // Return original value if it can't be parsed as a date, stripping time if present
     const stringValue = String(value);
     const timePartIndex = stringValue.search(/\s\d{1,2}:\d{2}/);
     if (timePartIndex > -1) {
@@ -141,13 +115,15 @@ export default function ExcelConverter({ title }: { title?: string }) {
     }
   };
 
-  const processSheet = useCallback((wb: xlsx.WorkBook, sheetName: string) => {
+  const processSheet = useCallback((wb: xlsx.WorkBook) => {
+    setIsLoading('reading');
     try {
-        if (!wb.SheetNames.includes(sheetName)) {
-            throw new Error(`Sheet "${sheetName}" not found in the workbook.`);
+        const firstSheetName = wb.SheetNames[0];
+        if (!firstSheetName) {
+            throw new Error("No sheets found in the workbook.");
         }
-        const worksheet = wb.Sheets[sheetName];
-        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { raw: false, defval: '' });
+        const worksheet = wb.Sheets[firstSheetName];
+        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
 
         if (jsonData.length === 0) {
             setSheetData({ data: [], headers: [] });
@@ -155,11 +131,11 @@ export default function ExcelConverter({ title }: { title?: string }) {
             toast({
                 variant: "default",
                 title: "Sheet is empty",
-                description: `Sheet "${sheetName}" has no data.`,
+                description: `Sheet "${firstSheetName}" has no data.`,
             });
             return;
         }
-
+        
         const processedData = processDataWithFormattedDates(jsonData);
         const headers = Object.keys(processedData[0] || {});
         setSheetData({ data: processedData, headers: headers.filter(h => h) });
@@ -175,6 +151,8 @@ export default function ExcelConverter({ title }: { title?: string }) {
         });
         setSheetData(null);
         setSelectedHeaders([]);
+    } finally {
+        setIsLoading('idle');
     }
   }, [toast]);
 
@@ -199,14 +177,9 @@ export default function ExcelConverter({ title }: { title?: string }) {
     reader.onload = (e) => {
       try {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
-        const wb = xlsx.read(data, { type: 'array' });
+        const wb = xlsx.read(data, { type: 'array', cellDates: true });
         
-        const firstSheetName = wb.SheetNames[0];
-        if(firstSheetName) {
-            processSheet(wb, firstSheetName);
-        } else {
-            throw new Error("No sheets found in the Excel file.");
-        }
+        processSheet(wb);
 
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during file processing.";
@@ -217,8 +190,6 @@ export default function ExcelConverter({ title }: { title?: string }) {
             description: errorMessage,
         });
         resetState();
-      } finally {
-        setIsLoading('idle');
       }
     };
     reader.onerror = () => {
@@ -238,9 +209,8 @@ export default function ExcelConverter({ title }: { title?: string }) {
     );
   };
   
-  const generatePreviewHtml = (data: any[]) => {
+  const generatePreviewHtml = (data: any[], headers: string[]) => {
     if (data.length === 0) return '';
-    const headers = Object.keys(data[0]);
     const headerRow = `<thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>`;
     const bodyRows = data.slice(0, 10).map(row => `<tr>${headers.map(h => `<td>${row[h] === undefined ? '' : row[h]}</td>`).join('')}</tr>`).join('');
     return `<table>${headerRow}<tbody>${bodyRows}</tbody></table>`;
@@ -261,13 +231,15 @@ export default function ExcelConverter({ title }: { title?: string }) {
         selectedHeaders.reduce((acc, header) => {
             if (row[header] !== undefined) {
                 acc[header] = row[header];
+            } else {
+                acc[header] = '';
             }
             return acc;
         }, {} as Record<string, any>)
     );
     setDataForExport(filteredForExport);
 
-    const previewHtml = generatePreviewHtml(filteredForExport);
+    const previewHtml = generatePreviewHtml(filteredForExport, selectedHeaders);
     setPreviewContent(previewHtml);
 
     setIsLoading('idle');
