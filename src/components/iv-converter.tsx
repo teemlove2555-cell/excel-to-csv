@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from 'react';
@@ -137,9 +136,10 @@ export default function IvConverter({ title }: { title?: string }) {
         let headers: string[] = [];
         for (let i = 0; i < dataAsArray.length; i++) {
             const row = dataAsArray[i];
+            // Find the first row that is not entirely empty
             if (row.some(cell => cell !== '')) {
                 headerRowIndex = i;
-                headers = row.map(String).filter(h => h && !h.startsWith('__EMPTY'));
+                headers = row.map(String);
                 break;
             }
         }
@@ -148,9 +148,11 @@ export default function IvConverter({ title }: { title?: string }) {
              throw new Error("Could not find a valid header row in the sheet.");
         }
         
-        const jsonData = xlsx.utils.sheet_to_json(worksheet, { raw: false, defval: '' });
+        const jsonData = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
 
-        setOriginalSheet({ data: jsonData, headers });
+        const validHeaders = headers.filter(h => h && !h.startsWith('__EMPTY'));
+
+        setOriginalSheet({ data: jsonData, headers: validHeaders });
         setHeaderMapping(TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {}));
         setProcessedData(null);
         setError(null);
@@ -410,5 +412,3 @@ export default function IvConverter({ title }: { title?: string }) {
     </Card>
   );
 }
-
-    
