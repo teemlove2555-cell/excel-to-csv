@@ -19,7 +19,7 @@ type ParsedSheet = {
 };
 
 const TEMPLATE_HEADERS: string[] = [
-    'ลำดับ', 'IV', 'วันที่', 'INV', 'รหัสลูกค้า', 'ชื่อลูกค้า', 'TAXID', 'OR', 
+    'ลำดับ', 'IV', 'วันที่', 'INV', 'รหัสลูกค้า', 'ชื่อลูกค้า', 'TAXID', 'OR',
     'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'VAT', 'รวมทั้งสิ้น'
 ];
 
@@ -85,8 +85,10 @@ export default function IvConverter({ title }: { title?: string }) {
             return;
         }
 
-        const headers = Object.keys(jsonData[0] || {});
-        setOriginalSheet({ data: jsonData, headers: headers.filter(h => h) });
+        const headers = (Object.keys(jsonData[0] || {})).filter(h => h && !h.startsWith('__EMPTY'));
+        setOriginalSheet({ data: jsonData, headers });
+        setHeaderMapping(TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {}));
+        setProcessedData(null);
         setError(null);
     } catch (err) {
         const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during sheet processing.";
@@ -124,7 +126,7 @@ export default function IvConverter({ title }: { title?: string }) {
     reader.onload = (e) => {
       try {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
-        const wb = xlsx.read(data, { type: 'array' });
+        const wb = xlsx.read(data, { type: 'array'});
         
         const firstSheetName = wb.SheetNames[0];
 
@@ -355,5 +357,7 @@ export default function IvConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
+    
 
     
