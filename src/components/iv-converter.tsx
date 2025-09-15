@@ -319,7 +319,7 @@ export default function IvConverter({ title }: { title?: string }) {
       </CardHeader>
 
       <CardContent className="space-y-6">
-        {!file ? (
+        {!file && (
           <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg border-border hover:border-primary transition-colors">
             <Upload className="w-12 h-12 text-muted-foreground mb-4" />
              <h3 className="text-lg font-semibold mb-2">1. อัปโหลดไฟล์ Excel</h3>
@@ -330,7 +330,9 @@ export default function IvConverter({ title }: { title?: string }) {
             <p className="text-xs text-muted-foreground mt-2">.xlsx, .xls, .csv</p>
             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".xlsx,.xls,.csv" />
           </div>
-        ) : (
+        )}
+        
+        {file && (
             <div className="p-4 border rounded-lg bg-secondary/30 space-y-4">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -411,5 +413,3 @@ export default function IvConverter({ title }: { title?: string }) {
     </Card>
   );
 }
-
-    
