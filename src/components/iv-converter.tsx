@@ -5,6 +5,7 @@ import * as React from 'react';
 import { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import * as xlsx from 'xlsx';
 import { useToast } from "@/hooks/use-toast";
+import { format, parseISO, isValid, parse } from 'date-fns';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,6 +26,56 @@ const TEMPLATE_HEADERS: string[] = [
 type HeaderMapping = {
     [key: string]: string | null;
 };
+
+const formatDateValue = (value: any): string => {
+    if (value === null || value === undefined || value === '') return '';
+
+    let date: Date | null = null;
+
+    if (value instanceof Date) {
+        if (isValid(value)) {
+            date = value;
+        }
+    } else if (typeof value === 'string') {
+        const isoAttempt = parseISO(value);
+        if (isValid(isoAttempt)) {
+            date = isoAttempt;
+        } else {
+            const commonFormats = [
+                'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd HH:mm', 'yyyy-MM-dd',
+                'MM/dd/yyyy HH:mm:ss', 'MM/dd/yyyy', 'M/d/yy',
+                'dd/MM/yyyy', 'dd-MM-yyyy', 'd/M/yyyy'
+            ];
+            for (const fmt of commonFormats) {
+                const parsed = parse(value, fmt, new Date());
+                if (isValid(parsed)) {
+                    date = parsed;
+                    break;
+                }
+            }
+        }
+    } else if (typeof value === 'number' && value > 0) {
+        // Excel serial date number
+        const excelEpoch = new Date(Date.UTC(1899, 11, 30));
+        const jsDate = new Date(excelEpoch.getTime() + value * 86400000);
+        if (isValid(jsDate)) {
+             date = jsDate;
+        }
+    }
+
+    if (date && isValid(date)) {
+        return format(date, 'dd/MM/yy');
+    }
+
+    const stringValue = String(value);
+    const timePartIndex = stringValue.search(/\s\d{1,2}:\d{2}/);
+    if (timePartIndex > -1) {
+        return stringValue.substring(0, timePartIndex);
+    }
+    
+    return stringValue;
+};
+
 
 export default function IvConverter({ title }: { title?: string }) {
   const [file, setFile] = useState<File | null>(null);
@@ -97,7 +148,7 @@ export default function IvConverter({ title }: { title?: string }) {
              throw new Error("Could not find a valid header row in the sheet.");
         }
         
-        const jsonData = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
+        const jsonData = xlsx.utils.sheet_to_json(worksheet, { raw: false, defval: '' });
 
         setOriginalSheet({ data: jsonData, headers });
         setHeaderMapping(TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {}));
@@ -181,10 +232,15 @@ export default function IvConverter({ title }: { title?: string }) {
             const newRow: Record<string, any> = {};
             for (const templateHeader of TEMPLATE_HEADERS) {
                 const sourceHeader = headerMapping[templateHeader];
+                let value = '';
                 if (sourceHeader && originalRow.hasOwnProperty(sourceHeader)) {
-                    newRow[templateHeader] = originalRow[sourceHeader];
+                    value = originalRow[sourceHeader];
+                }
+                
+                if (templateHeader === 'วันที่') {
+                    newRow[templateHeader] = formatDateValue(value);
                 } else {
-                    newRow[templateHeader] = ''; 
+                    newRow[templateHeader] = value;
                 }
             }
             return newRow;
@@ -206,9 +262,7 @@ export default function IvConverter({ title }: { title?: string }) {
   }, [originalSheet, headerMapping, toast]);
   
   useEffect(() => {
-    if (originalSheet) {
       handleProcess();
-    }
   }, [headerMapping, originalSheet, handleProcess]);
 
 
