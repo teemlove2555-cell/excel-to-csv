@@ -123,32 +123,16 @@ export default function IvConverter({ title }: { title?: string }) {
         }
         const worksheet = wb.Sheets[firstSheetName];
         
-        const dataAsArray: any[][] = xlsx.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
 
-        if (dataAsArray.length === 0) {
+        if (jsonData.length === 0) {
             setOriginalSheet({ data: [], headers: [] });
             toast({ variant: "default", title: "Sheet is empty" });
             setIsLoading('idle');
             return;
         }
 
-        let headerRowIndex = -1;
-        let headers: string[] = [];
-        for (let i = 0; i < dataAsArray.length; i++) {
-            const row = dataAsArray[i];
-            if (row.some(cell => cell !== '')) {
-                headerRowIndex = i;
-                headers = row.map(String);
-                break;
-            }
-        }
-        
-        if (headerRowIndex === -1) {
-             throw new Error("Could not find a valid header row in the sheet.");
-        }
-        
-        const jsonData = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
-
+        const headers = Object.keys(jsonData[0] || {});
         const validHeaders = headers.filter(h => h && !h.startsWith('__EMPTY'));
 
         setOriginalSheet({ data: jsonData, headers: validHeaders });
