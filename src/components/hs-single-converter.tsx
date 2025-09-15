@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from 'react';
@@ -9,7 +8,7 @@ import { format, parseISO, isValid, parse } from 'date-fns';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Upload, FileCheck2, Loader2, Download, X, Settings, FileSpreadsheet } from 'lucide-react';
+import { Upload, FileCheck2, Loader2, Download, X, Settings, FileSpreadsheet, Sheet } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 
@@ -79,6 +78,9 @@ const formatDateValue = (value: any): string => {
 
 export default function HsSingleConverter({ title }: { title?: string }) {
   const [file, setFile] = useState<File | null>(null);
+  const [workbook, setWorkbook] = useState<xlsx.WorkBook | null>(null);
+  const [sheetNames, setSheetNames] = useState<string[]>([]);
+  const [selectedSheet, setSelectedSheet] = useState<string>('');
   const [originalSheet, setOriginalSheet] = useState<ParsedSheet | null>(null);
   const [processedData, setProcessedData] = useState<any[] | null>(null);
   const [isLoading, setIsLoading] = useState<'idle' | 'reading' | 'processing'>('idle');
@@ -96,6 +98,9 @@ export default function HsSingleConverter({ title }: { title?: string }) {
 
   const resetState = () => {
     setFile(null);
+    setWorkbook(null);
+    setSheetNames([]);
+    setSelectedSheet('');
     setOriginalSheet(null);
     setProcessedData(null);
     setError(null);
@@ -115,14 +120,13 @@ export default function HsSingleConverter({ title }: { title?: string }) {
     return `<table>${headerRow}<tbody>${bodyRows}</tbody></table>`;
   };
 
-  const processSheet = useCallback((wb: xlsx.WorkBook) => {
+  const processSheet = useCallback((wb: xlsx.WorkBook, sheetName: string) => {
     setIsLoading('reading');
     try {
-        const firstSheetName = wb.SheetNames[0];
-        if (!firstSheetName) {
-            throw new Error("No sheets found in the workbook.");
+        if (!sheetName || !wb.SheetNames.includes(sheetName)) {
+            throw new Error(`Sheet "${sheetName}" not found or invalid.`);
         }
-        const worksheet = wb.Sheets[firstSheetName];
+        const worksheet = wb.Sheets[sheetName];
         
         const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
 
@@ -177,7 +181,14 @@ export default function HsSingleConverter({ title }: { title?: string }) {
       try {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
         const wb = xlsx.read(data, { type: 'array'});
-        processSheet(wb);
+        setWorkbook(wb);
+        setSheetNames(wb.SheetNames);
+        if (wb.SheetNames.length > 0) {
+            setSelectedSheet(wb.SheetNames[0]);
+            processSheet(wb, wb.SheetNames[0]);
+        } else {
+            toast({ variant: "destructive", title: "No Sheets Found"});
+        }
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during file processing.";
         setError(errorMessage);
@@ -187,6 +198,8 @@ export default function HsSingleConverter({ title }: { title?: string }) {
             description: errorMessage,
         });
         resetState();
+      } finally {
+        setIsLoading('idle');
       }
     };
     reader.onerror = () => {
@@ -257,6 +270,13 @@ export default function HsSingleConverter({ title }: { title?: string }) {
   useEffect(() => {
       handleProcess();
   }, [headerMapping, originalSheet, handleProcess]);
+
+  const handleSheetChange = (sheetName: string) => {
+    if (workbook) {
+        setSelectedSheet(sheetName);
+        processSheet(workbook, sheetName);
+    }
+  }
 
 
   const processedPreviewContent = useMemo(() => {
@@ -332,7 +352,7 @@ export default function HsSingleConverter({ title }: { title?: string }) {
                         <div>
                             <p className="font-semibold">{file.name}</p>
                             <p className="text-sm text-muted-foreground">
-                                {originalSheet ? `${originalSheet.data.length} แถว` : 'พร้อมที่จะประมวลผล'}
+                                {originalSheet ? `${originalSheet.data.length} แถว ในชีท '${selectedSheet}'` : 'พร้อมที่จะประมวลผล'}
                             </p>
                         </div>
                     </div>
@@ -341,6 +361,21 @@ export default function HsSingleConverter({ title }: { title?: string }) {
                         <span className="sr-only">ล้างไฟล์</span>
                     </Button>
                 </div>
+                {sheetNames.length > 1 && (
+                  <div className="space-y-2">
+                    <Label htmlFor="sheet-select">เลือกชีท</Label>
+                    <Select value={selectedSheet} onValueChange={handleSheetChange}>
+                      <SelectTrigger id="sheet-select">
+                        <SelectValue placeholder="เลือกชีทที่ต้องการ" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {sheetNames.map(name => (
+                          <SelectItem key={name} value={name}>{name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
             </div>
         )}
         
@@ -349,7 +384,7 @@ export default function HsSingleConverter({ title }: { title?: string }) {
             <h3 className="text-lg font-semibold mb-2">2. จับคู่คอลัมน์</h3>
             <p className="text-sm text-muted-foreground mb-4">เลือกคอลัมน์จากไฟล์ของคุณ (Source) ให้ตรงกับคอลัมน์เป้าหมาย (Target)</p>
             <div className="p-4 border rounded-md">
-              <div className="grid grid-cols-1 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {TEMPLATE_HEADERS.map(templateHeader => (
                     <div key={templateHeader} className="space-y-2">
                       <Label htmlFor={`map-${templateHeader}`}>
