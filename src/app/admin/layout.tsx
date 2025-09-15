@@ -15,6 +15,8 @@ import {
 import { FileSpreadsheet, Home, BookKey, GanttChartSquare, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import AuthGuard from '@/components/auth-guard';
+
 
 const menuItems = [
   { href: '/admin', label: 'Excel Converter', icon: Home },
@@ -43,39 +45,41 @@ export default function AdminLayout({
   const currentPage = menuItems.find(item => item.href === pathname)?.label || 'Dashboard';
 
   return (
-    <SidebarProvider>
-      <Sidebar>
-        <SidebarHeader>
-          <div className="flex items-center gap-2">
-            <FileSpreadsheet className="w-6 h-6 text-primary" />
-            <h1 className="text-lg font-semibold">Excel Tool</h1>
+    <AuthGuard>
+      <SidebarProvider>
+        <Sidebar>
+          <SidebarHeader>
+            <div className="flex items-center gap-2">
+              <FileSpreadsheet className="w-6 h-6 text-primary" />
+              <h1 className="text-lg font-semibold">Excel Tool</h1>
+            </div>
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarMenu>
+              {menuItems.map((item) => (
+                <SidebarMenuItem key={item.href}>
+                  <Link href={item.href} passHref>
+                    <SidebarMenuButton asChild isActive={pathname === item.href}>
+                      <div>
+                        <item.icon />
+                        {item.label}
+                      </div>
+                    </SidebarMenuButton>
+                  </Link>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarContent>
+          <SidebarFooter />
+        </Sidebar>
+        <SidebarInset>
+          <div className="p-4 flex items-center gap-2 border-b">
+            <SidebarTrigger />
+            <h2 className="text-xl font-semibold">{currentPage}</h2>
           </div>
-        </SidebarHeader>
-        <SidebarContent>
-          <SidebarMenu>
-            {menuItems.map((item) => (
-              <SidebarMenuItem key={item.href}>
-                <Link href={item.href} passHref>
-                  <SidebarMenuButton asChild isActive={pathname === item.href}>
-                    <div>
-                      <item.icon />
-                      {item.label}
-                    </div>
-                  </SidebarMenuButton>
-                </Link>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarContent>
-        <SidebarFooter />
-      </Sidebar>
-      <SidebarInset>
-        <div className="p-4 flex items-center gap-2 border-b">
-           <SidebarTrigger />
-           <h2 className="text-xl font-semibold">{currentPage}</h2>
-        </div>
-        <div className="p-4">{children}</div>
-      </SidebarInset>
-    </SidebarProvider>
+          <div className="p-4">{children}</div>
+        </SidebarInset>
+      </SidebarProvider>
+    </AuthGuard>
   );
 }
