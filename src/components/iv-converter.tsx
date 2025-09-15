@@ -71,6 +71,7 @@ export default function IvConverter({ title }: { title?: string }) {
   };
 
   const processSheet = useCallback((wb: xlsx.WorkBook, sheetName: string) => {
+    setIsLoading('reading');
     try {
         if (!wb.SheetNames.includes(sheetName)) {
             throw new Error(`Sheet "${sheetName}" not found in the workbook.`);
@@ -85,6 +86,7 @@ export default function IvConverter({ title }: { title?: string }) {
                 title: "Sheet is empty",
                 description: `Sheet "${sheetName}" has no data.`,
             });
+            setIsLoading('idle');
             return;
         }
 
@@ -100,6 +102,8 @@ export default function IvConverter({ title }: { title?: string }) {
             description: errorMessage,
         });
         setOriginalSheet(null);
+    } finally {
+        setIsLoading('idle');
     }
   }, [toast]);
 
@@ -147,8 +151,6 @@ export default function IvConverter({ title }: { title?: string }) {
             description: errorMessage,
         });
         resetState();
-      } finally {
-        setIsLoading('idle');
       }
     };
     reader.onerror = () => {
@@ -164,16 +166,11 @@ export default function IvConverter({ title }: { title?: string }) {
   
   const handleSheetChange = useCallback((sheetName: string) => {
     if (workbook && sheetName) {
-        setIsLoading('reading');
         setSelectedSheet(sheetName);
-        // Clear old sheet data and mappings before processing new one
-        setOriginalSheet(null);
+        setOriginalSheet(null); // Force re-render of mapping UI
         setProcessedData(null);
         setHeaderMapping(TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {}));
-        
-        // Process the new sheet, which will trigger a re-render
         processSheet(workbook, sheetName);
-        setIsLoading('idle');
     }
   }, [workbook, processSheet]);
 

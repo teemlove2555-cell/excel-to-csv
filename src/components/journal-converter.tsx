@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from 'react';
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, useCallback } from 'react';
 import * as xlsx from 'xlsx';
 import { useToast } from "@/hooks/use-toast";
 
@@ -75,7 +75,8 @@ export default function JournalConverter({ title }: { title?: string }) {
     return `<table>${headerRow}<tbody>${bodyRows}</tbody></table>`;
   };
 
-  const processSheet = (wb: xlsx.WorkBook, sheetName: string) => {
+  const processSheet = useCallback((wb: xlsx.WorkBook, sheetName: string) => {
+    setIsLoading('reading');
     try {
         if (!wb.SheetNames.includes(sheetName)) {
             throw new Error(`Sheet "${sheetName}" not found in the workbook.`);
@@ -90,11 +91,15 @@ export default function JournalConverter({ title }: { title?: string }) {
                 title: "Sheet is empty",
                 description: `Sheet "${sheetName}" has no data.`,
             });
+            setIsLoading('idle');
             return;
         }
 
         const headers: string[] = Object.keys(jsonData[0]);
         setOriginalSheet({ data: jsonData, headers });
+        setDebitColumn('');
+        setCreditColumn('');
+        setProcessedData(null);
         setError(null);
     } catch (err) {
         const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during sheet processing.";
@@ -105,8 +110,10 @@ export default function JournalConverter({ title }: { title?: string }) {
             description: errorMessage,
         });
         setOriginalSheet(null);
+    } finally {
+        setIsLoading('idle');
     }
-  }
+  }, [toast]);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
@@ -133,13 +140,7 @@ export default function JournalConverter({ title }: { title?: string }) {
             throw new Error("Could not read file content.");
         }
         
-        let wb;
-        if (selectedFile.name.endsWith('.csv')) {
-            const csvData = typeof fileContent === 'string' ? fileContent : new TextDecoder('utf-8').decode(fileContent as ArrayBuffer);
-            wb = xlsx.read(csvData, { type: 'string' });
-        } else {
-            wb = xlsx.read(fileContent as ArrayBuffer, { type: 'array' });
-        }
+        const wb = xlsx.read(fileContent, { type: 'array', cellDates: true });
         
         setWorkbook(wb);
         setSheetNames(wb.SheetNames);
@@ -161,8 +162,6 @@ export default function JournalConverter({ title }: { title?: string }) {
             description: errorMessage,
         });
         resetState();
-      } finally {
-        setIsLoading('idle');
       }
     };
     reader.onerror = () => {
@@ -173,24 +172,16 @@ export default function JournalConverter({ title }: { title?: string }) {
         });
         resetState();
     };
-
-    if (selectedFile.name.endsWith('.csv')) {
-        reader.readAsText(selectedFile, 'UTF-8');
-    } else {
-        reader.readAsArrayBuffer(selectedFile);
-    }
+    reader.readAsArrayBuffer(selectedFile);
   };
 
-  const handleSheetChange = (sheetName: string) => {
+  const handleSheetChange = useCallback((sheetName: string) => {
     if (workbook && sheetName) {
-        setIsLoading('reading');
         setSelectedSheet(sheetName);
-        setOriginalSheet(null);
-        setProcessedData(null);
+        setOriginalSheet(null); // Force re-render of selection UI
         processSheet(workbook, sheetName);
-        setIsLoading('idle');
     }
-  }
+  }, [workbook, processSheet]);
 
   const handleProcess = () => {
     if (!originalSheet || !debitColumn || !creditColumn) {

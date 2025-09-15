@@ -74,12 +74,12 @@ export default function SplitColumnConverter({ title }: { title?: string, target
         throw new Error(`Sheet "${sheetName}" not found in the workbook.`);
       }
       const worksheet = wb.Sheets[sheetName];
-      const data: any[] = xlsx.utils.sheet_to_json(worksheet);
+      const data: any[] = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
 
       if (data.length === 0) {
           throw new Error("Sheet is empty");
       }
-      const headers = Object.keys(data[0]);
+      const headers = Object.keys(data[0] || {});
       
       const fileBuffer = xlsx.write(wb, { type: 'buffer', bookType: 'xlsx' });
 
@@ -180,14 +180,13 @@ export default function SplitColumnConverter({ title }: { title?: string, target
           description: errorMessage,
       });
       resetState();
-    } finally {
-      setIsLoading('idle');
     }
   };
 
   const handleSheetChange = async (sheetName: string) => {
     if (workbook && sheetName) {
         setSelectedSheet(sheetName);
+        setOriginalSheet(null); // Force re-render of selection UI
         await processSheet(workbook, sheetName);
     }
   }
@@ -362,5 +361,3 @@ export default function SplitColumnConverter({ title }: { title?: string, target
     </Card>
   );
 }
-
-    
