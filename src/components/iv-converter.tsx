@@ -258,7 +258,7 @@ setIsLoading('reading');
               <h3 className="text-lg font-semibold mb-2">2. จับคู่คอลัมน์</h3>
               <p className="text-sm text-muted-foreground mb-4">เลือกคอลัมน์จากไฟล์ของคุณ (Source) ให้ตรงกับคอลัมน์เป้าหมาย (Target)</p>
               <ScrollArea className="h-72 p-4 border rounded-md">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
                     {TEMPLATE_HEADERS.map(templateHeader => (
                       <div key={templateHeader} className="space-y-2">
                         <Label htmlFor={`map-${templateHeader}`}>
