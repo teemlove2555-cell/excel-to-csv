@@ -26,9 +26,6 @@ type OriginalSheet = {
 
 export default function SplitColumnConverter({ title }: { title?: string, targetColumn?: string }) {
   const [file, setFile] = useState<File | null>(null);
-  const [workbook, setWorkbook] = useState<xlsx.WorkBook | null>(null);
-  const [sheetNames, setSheetNames] = useState<string[]>([]);
-  const [selectedSheet, setSelectedSheet] = useState<string>('');
   const [originalSheet, setOriginalSheet] = useState<OriginalSheet | null>(null);
   const [processedSheet, setProcessedSheet] = useState<ProcessedSheet | null>(null);
   const [isLoading, setIsLoading] = useState<'idle' | 'reading' | 'processing'>('idle');
@@ -44,9 +41,6 @@ export default function SplitColumnConverter({ title }: { title?: string, target
 
   const resetState = () => {
     setFile(null);
-    setWorkbook(null);
-    setSheetNames([]);
-    setSelectedSheet('');
     setOriginalSheet(null);
     setProcessedSheet(null);
     setError(null);
@@ -160,13 +154,9 @@ export default function SplitColumnConverter({ title }: { title?: string, target
     try {
       const arrayBuffer = await selectedFile.arrayBuffer();
       const wb = xlsx.read(arrayBuffer, { type: 'buffer' });
-      setWorkbook(wb);
-      const names = wb.SheetNames;
-      setSheetNames(names);
-      const firstSheetName = names[0];
+      const firstSheetName = wb.SheetNames[0];
 
       if (firstSheetName) {
-        setSelectedSheet(firstSheetName);
         await processSheet(wb, firstSheetName);
       } else {
         throw new Error("No sheets found in file.");
@@ -183,14 +173,6 @@ export default function SplitColumnConverter({ title }: { title?: string, target
       resetState();
     }
   };
-
-  const handleSheetChange = async (sheetName: string) => {
-    if (workbook && sheetName) {
-        setOriginalSheet(null);
-        setSelectedSheet(sheetName);
-        await processSheet(workbook, sheetName);
-    }
-  }
 
   const handleColumnSelectionChange = (column: string) => {
     setSelectedColumn(column);
@@ -272,7 +254,7 @@ export default function SplitColumnConverter({ title }: { title?: string, target
                         <div>
                             <p className="font-semibold">{file.name}</p>
                              <p className="text-sm text-muted-foreground">
-                                {originalSheet ? `${originalSheet.rowCount} แถว ในชีต "${selectedSheet}"` : 'อัปโหลดสำเร็จ'}
+                                {originalSheet ? `${originalSheet.rowCount} แถว` : 'อัปโหลดสำเร็จ'}
                             </p>
                         </div>
                     </div>
@@ -281,21 +263,6 @@ export default function SplitColumnConverter({ title }: { title?: string, target
                         <span className="sr-only">ล้างไฟล์</span>
                     </Button>
                 </div>
-                {sheetNames.length > 1 && (
-                    <div className="space-y-2">
-                        <Label htmlFor="sheet-selector-split">เลือกชีต</Label>
-                        <Select value={selectedSheet} onValueChange={handleSheetChange}>
-                            <SelectTrigger id="sheet-selector-split" className="max-w-xs">
-                                <SelectValue placeholder="เลือกชีต..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {sheetNames.map(name => (
-                                    <SelectItem key={name} value={name}>{name}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                )}
             </div>
         )}
 

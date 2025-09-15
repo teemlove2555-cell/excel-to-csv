@@ -31,9 +31,6 @@ interface JournalEntry {
 
 export default function JournalConverter({ title }: { title?: string }) {
   const [file, setFile] = useState<File | null>(null);
-  const [workbook, setWorkbook] = useState<xlsx.WorkBook | null>(null);
-  const [sheetNames, setSheetNames] = useState<string[]>([]);
-  const [selectedSheet, setSelectedSheet] = useState<string>('');
   const [originalSheet, setOriginalSheet] = useState<ParsedSheet | null>(null);
   const [processedData, setProcessedData] = useState<JournalEntry[] | null>(null);
   const [isLoading, setIsLoading] = useState<'idle' | 'reading' | 'processing'>('idle');
@@ -51,9 +48,6 @@ export default function JournalConverter({ title }: { title?: string }) {
 
   const resetState = () => {
     setFile(null);
-    setWorkbook(null);
-    setSheetNames([]);
-    setSelectedSheet('');
     setOriginalSheet(null);
     setProcessedData(null);
     setError(null);
@@ -142,13 +136,9 @@ export default function JournalConverter({ title }: { title?: string }) {
         
         const wb = xlsx.read(fileContent, { type: 'array' });
         
-        setWorkbook(wb);
-        const names = wb.SheetNames;
-        setSheetNames(names);
-        const firstSheetName = names[0];
+        const firstSheetName = wb.SheetNames[0];
 
         if (firstSheetName) {
-            setSelectedSheet(firstSheetName);
             processSheet(wb, firstSheetName);
         } else {
             throw new Error("No sheets found in file.");
@@ -175,14 +165,6 @@ export default function JournalConverter({ title }: { title?: string }) {
     };
     reader.readAsArrayBuffer(selectedFile);
   };
-
-  const handleSheetChange = useCallback((sheetName: string) => {
-    if (workbook && sheetName) {
-        setOriginalSheet(null);
-        setSelectedSheet(sheetName);
-        processSheet(workbook, sheetName);
-    }
-  }, [workbook, processSheet]);
 
   const handleProcess = () => {
     if (!originalSheet || !debitColumn || !creditColumn) {
@@ -322,7 +304,7 @@ export default function JournalConverter({ title }: { title?: string }) {
                         <div>
                             <p className="font-semibold">{file.name}</p>
                             <p className="text-sm text-muted-foreground">
-                                {originalSheet ? `${originalSheet.data.length} แถว ในชีต "${selectedSheet}"` : 'พร้อมที่จะประมวลผล'}
+                                {originalSheet ? `${originalSheet.data.length} แถว` : 'พร้อมที่จะประมวลผล'}
                             </p>
                         </div>
                     </div>
@@ -331,21 +313,6 @@ export default function JournalConverter({ title }: { title?: string }) {
                         <span className="sr-only">ล้างไฟล์</span>
                     </Button>
                 </div>
-                {sheetNames.length > 1 && (
-                    <div className="space-y-2">
-                        <Label htmlFor="sheet-selector-journal">เลือกชีต</Label>
-                        <Select value={selectedSheet} onValueChange={handleSheetChange}>
-                            <SelectTrigger id="sheet-selector-journal" className="max-w-xs">
-                                <SelectValue placeholder="เลือกชีต..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {sheetNames.map(name => (
-                                    <SelectItem key={name} value={name}>{name}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                )}
             </div>
         )}
         
@@ -372,7 +339,7 @@ export default function JournalConverter({ title }: { title?: string }) {
                     <Select value={creditColumn} onValueChange={setCreditColumn}>
                       <SelectTrigger id="credit-column">
                         <SelectValue placeholder="เลือกคอลัมน์" />
-                      </Trigger>
+                      </SelectTrigger>
                       <SelectContent>
                         {originalSheet.headers.map((header, index) => (
                           <SelectItem key={`credit-${header}-${index}`} value={header}>{header}</SelectItem>

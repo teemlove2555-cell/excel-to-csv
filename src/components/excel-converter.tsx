@@ -16,7 +16,6 @@ import { Upload, FileCheck2, Loader2, Download, Table, X, PlusCircle, FileSpread
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
 type ParsedSheet = {
@@ -112,9 +111,6 @@ const processDataWithFormattedDates = (data: any[]): any[] => {
 
 export default function ExcelConverter({ title }: { title?: string }) {
   const [file, setFile] = useState<File | null>(null);
-  const [workbook, setWorkbook] = useState<xlsx.WorkBook | null>(null);
-  const [sheetNames, setSheetNames] = useState<string[]>([]);
-  const [selectedSheet, setSelectedSheet] = useState<string>('');
   const [sheetData, setSheetData] = useState<ParsedSheet | null>(null);
   const [selectedHeaders, setSelectedHeaders] = useState<string[]>([]);
   const [previewContent, setPreviewContent] = useState<string>('');
@@ -133,9 +129,6 @@ export default function ExcelConverter({ title }: { title?: string }) {
 
   const resetState = () => {
     setFile(null);
-    setWorkbook(null);
-    setSheetNames([]);
-    setSelectedSheet('');
     setSheetData(null);
     setSelectedHeaders([]);
     setPreviewContent('');
@@ -208,13 +201,8 @@ export default function ExcelConverter({ title }: { title?: string }) {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
         const wb = xlsx.read(data, { type: 'array' });
         
-        setWorkbook(wb);
-        const names = wb.SheetNames;
-        setSheetNames(names);
-        
-        const firstSheetName = names[0];
+        const firstSheetName = wb.SheetNames[0];
         if(firstSheetName) {
-            setSelectedSheet(firstSheetName);
             processSheet(wb, firstSheetName);
         } else {
             throw new Error("No sheets found in the Excel file.");
@@ -244,18 +232,6 @@ export default function ExcelConverter({ title }: { title?: string }) {
     reader.readAsArrayBuffer(selectedFile);
   };
   
-  const handleSheetChange = useCallback((sheetName: string) => {
-    if (workbook && sheetName) {
-        setIsLoading('reading');
-        setSelectedSheet(sheetName);
-        setSheetData(null);
-        setPreviewContent('');
-        setDataForExport([]);
-        processSheet(workbook, sheetName);
-        setIsLoading('idle');
-    }
-  }, [workbook, processSheet]);
-
   const handleToggleHeader = (header: string) => {
     setSelectedHeaders(prev => 
       prev.includes(header) ? prev.filter(h => h !== header) : [...prev, header]
@@ -415,7 +391,7 @@ export default function ExcelConverter({ title }: { title?: string }) {
                         <div>
                             <p className="font-semibold">{file.name}</p>
                             <p className="text-sm text-muted-foreground">
-                                {sheetData ? `${sheetData.data.length} แถว ในชีต "${selectedSheet}"` : 'พร้อมที่จะประมวลผล'}
+                                {sheetData ? `${sheetData.data.length} แถว` : 'พร้อมที่จะประมวลผล'}
                             </p>
                         </div>
                     </div>
@@ -424,21 +400,6 @@ export default function ExcelConverter({ title }: { title?: string }) {
                         <span className="sr-only">ล้างไฟล์</span>
                     </Button>
                 </div>
-                {sheetNames.length > 1 && (
-                    <div className="space-y-2">
-                        <Label htmlFor="sheet-selector">เลือกชีต</Label>
-                        <Select value={selectedSheet} onValueChange={handleSheetChange}>
-                            <SelectTrigger id="sheet-selector" className="max-w-xs">
-                                <SelectValue placeholder="เลือกชีต..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {sheetNames.map(name => (
-                                    <SelectItem key={name} value={name}>{name}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                )}
             </div>
         )}
 
