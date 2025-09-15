@@ -1,8 +1,7 @@
-
 "use client";
 
 import * as React from 'react';
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, useCallback } from 'react';
 import * as xlsx from 'xlsx';
 import { useToast } from "@/hooks/use-toast";
 
@@ -71,7 +70,7 @@ export default function IvConverter({ title }: { title?: string }) {
     return `<table>${headerRow}<tbody>${bodyRows}</tbody></table>`;
   };
 
-  const processSheet = (wb: xlsx.WorkBook, sheetName: string) => {
+  const processSheet = useCallback((wb: xlsx.WorkBook, sheetName: string) => {
     try {
         if (!wb.SheetNames.includes(sheetName)) {
             throw new Error(`Sheet "${sheetName}" not found in the workbook.`);
@@ -102,7 +101,7 @@ export default function IvConverter({ title }: { title?: string }) {
         });
         setOriginalSheet(null);
     }
-  }
+  }, [toast]);
 
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -163,17 +162,20 @@ export default function IvConverter({ title }: { title?: string }) {
     reader.readAsArrayBuffer(selectedFile);
   };
   
-  const handleSheetChange = (sheetName: string) => {
+  const handleSheetChange = useCallback((sheetName: string) => {
     if (workbook && sheetName) {
         setIsLoading('reading');
         setSelectedSheet(sheetName);
+        // Clear old sheet data and mappings before processing new one
         setOriginalSheet(null);
         setProcessedData(null);
         setHeaderMapping(TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {}));
+        
+        // Process the new sheet, which will trigger a re-render
         processSheet(workbook, sheetName);
         setIsLoading('idle');
     }
-  }
+  }, [workbook, processSheet]);
 
   const handleMappingChange = (templateHeader: string, sourceHeader: string) => {
     setHeaderMapping(prev => ({ ...prev, [templateHeader]: sourceHeader }));
@@ -388,7 +390,3 @@ export default function IvConverter({ title }: { title?: string }) {
     </Card>
   );
 }
-
-    
-
-    
