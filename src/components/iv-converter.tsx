@@ -136,7 +136,6 @@ export default function IvConverter({ title }: { title?: string }) {
         let headers: string[] = [];
         for (let i = 0; i < dataAsArray.length; i++) {
             const row = dataAsArray[i];
-            // Find the first row that is not entirely empty
             if (row.some(cell => cell !== '')) {
                 headerRowIndex = i;
                 headers = row.map(String);
