@@ -186,7 +186,7 @@ export default function SplitColumnConverter({ title }: { title?: string, target
   const handleSheetChange = async (sheetName: string) => {
     if (workbook && sheetName) {
         setSelectedSheet(sheetName);
-        setOriginalSheet(null); // Force re-render of selection UI
+        setOriginalSheet(null);
         await processSheet(workbook, sheetName);
     }
   }

@@ -167,7 +167,7 @@ export default function IvConverter({ title }: { title?: string }) {
   const handleSheetChange = useCallback((sheetName: string) => {
     if (workbook && sheetName) {
         setSelectedSheet(sheetName);
-        setOriginalSheet(null); // Force re-render of mapping UI
+        setOriginalSheet(null);
         setProcessedData(null);
         setHeaderMapping(TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {}));
         processSheet(workbook, sheetName);

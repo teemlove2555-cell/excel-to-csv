@@ -178,7 +178,7 @@ export default function JournalConverter({ title }: { title?: string }) {
   const handleSheetChange = useCallback((sheetName: string) => {
     if (workbook && sheetName) {
         setSelectedSheet(sheetName);
-        setOriginalSheet(null); // Force re-render of selection UI
+        setOriginalSheet(null);
         processSheet(workbook, sheetName);
     }
   }, [workbook, processSheet]);
