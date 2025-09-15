@@ -169,6 +169,7 @@ export default function IvConverter({ title }: { title?: string }) {
         setSelectedSheet(sheetName);
         setOriginalSheet(null);
         setProcessedData(null);
+        setHeaderMapping(TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {}));
         processSheet(workbook, sheetName);
         setIsLoading('idle');
     }
@@ -387,5 +388,7 @@ export default function IvConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
+    
 
     
