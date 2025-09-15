@@ -7,16 +7,17 @@ import * as xlsx from 'xlsx';
 import { useToast } from "@/hooks/use-toast";
 import { format, parseISO, isValid, parse } from 'date-fns';
 
-
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { Upload, FileCheck2, Loader2, Download, Table, X, PlusCircle } from 'lucide-react';
+import { Upload, FileCheck2, Loader2, Download, Table, X, PlusCircle, FileSpreadsheet } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
 
 type ParsedSheet = {
   data: any[];
@@ -111,6 +112,9 @@ const processDataWithFormattedDates = (data: any[]): any[] => {
 
 export default function ExcelConverter({ title }: { title?: string }) {
   const [file, setFile] = useState<File | null>(null);
+  const [workbook, setWorkbook] = useState<xlsx.WorkBook | null>(null);
+  const [sheetNames, setSheetNames] = useState<string[]>([]);
+  const [selectedSheet, setSelectedSheet] = useState<string>('');
   const [sheetData, setSheetData] = useState<ParsedSheet | null>(null);
   const [selectedHeaders, setSelectedHeaders] = useState<string[]>([]);
   const [previewContent, setPreviewContent] = useState<string>('');
@@ -129,6 +133,9 @@ export default function ExcelConverter({ title }: { title?: string }) {
 
   const resetState = () => {
     setFile(null);
+    setWorkbook(null);
+    setSheetNames([]);
+    setSelectedSheet('');
     setSheetData(null);
     setSelectedHeaders([]);
     setPreviewContent('');
@@ -140,6 +147,43 @@ export default function ExcelConverter({ title }: { title?: string }) {
         fileInputRef.current.value = '';
     }
   };
+
+  const processSheet = (wb: xlsx.WorkBook, sheetName: string) => {
+    try {
+        if (!wb.SheetNames.includes(sheetName)) {
+            throw new Error(`Sheet "${sheetName}" not found in the workbook.`);
+        }
+        const worksheet = wb.Sheets[sheetName];
+        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { raw: false, defval: '' });
+
+        if (jsonData.length === 0) {
+            setSheetData({ data: [], headers: [] });
+            setSelectedHeaders([]);
+            toast({
+                variant: "default",
+                title: "Sheet is empty",
+                description: `Sheet "${sheetName}" has no data.`,
+            });
+            return;
+        }
+
+        const processedData = processDataWithFormattedDates(jsonData);
+        const headers = Object.keys(processedData[0]);
+        setSheetData({ data: processedData, headers });
+        setSelectedHeaders(headers); // Select all by default
+        setError(null);
+    } catch (err) {
+        const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during sheet processing.";
+        setError(errorMessage);
+        toast({
+            variant: "destructive",
+            title: "Sheet Processing Error",
+            description: errorMessage,
+        });
+        setSheetData(null);
+        setSelectedHeaders([]);
+    }
+  }
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
@@ -162,21 +206,19 @@ export default function ExcelConverter({ title }: { title?: string }) {
     reader.onload = (e) => {
       try {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
-        const workbook = xlsx.read(data, { type: 'array', cellDates: true });
-        const firstSheetName = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[firstSheetName];
+        const wb = xlsx.read(data, { type: 'array', cellDates: true });
         
-        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { raw: false, defval: '' });
-
-        if (jsonData.length === 0) {
-            throw new Error("The selected sheet is empty.");
+        setWorkbook(wb);
+        setSheetNames(wb.SheetNames);
+        
+        const firstSheetName = wb.SheetNames[0];
+        if(firstSheetName) {
+            setSelectedSheet(firstSheetName);
+            processSheet(wb, firstSheetName);
+        } else {
+            throw new Error("No sheets found in the Excel file.");
         }
-        
-        const processedData = processDataWithFormattedDates(jsonData);
 
-        const headers = Object.keys(processedData[0]);
-        setSheetData({ data: processedData, headers });
-        setSelectedHeaders(headers); // Select all by default
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during file processing.";
         setError(errorMessage);
@@ -201,6 +243,18 @@ export default function ExcelConverter({ title }: { title?: string }) {
     reader.readAsArrayBuffer(selectedFile);
   };
   
+  const handleSheetChange = (sheetName: string) => {
+    if (workbook && sheetName) {
+        setIsLoading('reading');
+        setSelectedSheet(sheetName);
+        setSheetData(null);
+        setPreviewContent('');
+        setDataForExport([]);
+        processSheet(workbook, sheetName);
+        setIsLoading('idle');
+    }
+  }
+
   const handleToggleHeader = (header: string) => {
     setSelectedHeaders(prev => 
       prev.includes(header) ? prev.filter(h => h !== header) : [...prev, header]
@@ -294,7 +348,6 @@ export default function ExcelConverter({ title }: { title?: string }) {
 
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
-      link.setAttribute('href', url);
       const fileName = file ? file.name.replace(/\.(xlsx|xls)$/, '_modified.xlsx') : 'data.xlsx';
       link.setAttribute('download', fileName);
       document.body.appendChild(link);
@@ -353,14 +406,14 @@ export default function ExcelConverter({ title }: { title?: string }) {
         )}
         
         {file && (
-            <div className="p-4 border rounded-lg bg-secondary/30">
+            <div className="p-4 border rounded-lg bg-secondary/30 space-y-4">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <FileCheck2 className="h-8 w-8 text-green-500" />
                         <div>
                             <p className="font-semibold">{file.name}</p>
                             <p className="text-sm text-muted-foreground">
-                                {sheetData ? `${sheetData.data.length} แถว.` : 'พร้อมที่จะประมวลผล'}
+                                {sheetData ? `${sheetData.data.length} แถว ในชีต "${selectedSheet}"` : 'พร้อมที่จะประมวลผล'}
                             </p>
                         </div>
                     </div>
@@ -369,6 +422,21 @@ export default function ExcelConverter({ title }: { title?: string }) {
                         <span className="sr-only">ล้างไฟล์</span>
                     </Button>
                 </div>
+                {sheetNames.length > 1 && (
+                    <div className="space-y-2">
+                        <Label htmlFor="sheet-selector">เลือกชีต</Label>
+                        <Select value={selectedSheet} onValueChange={handleSheetChange}>
+                            <SelectTrigger id="sheet-selector" className="max-w-xs">
+                                <SelectValue placeholder="เลือกชีต..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {sheetNames.map(name => (
+                                    <SelectItem key={name} value={name}>{name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                )}
             </div>
         )}
 
@@ -455,3 +523,5 @@ export default function ExcelConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
+    

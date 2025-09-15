@@ -19,7 +19,7 @@ type ParsedSheet = {
 };
 
 interface JournalEntry {
-    ลำดับ: number;
+    ลำดับ: number | string;
     วันที่: string;
     เลขที่: string;
     รหัสบัญชี: string;
@@ -31,6 +31,9 @@ interface JournalEntry {
 
 export default function JournalConverter({ title }: { title?: string }) {
   const [file, setFile] = useState<File | null>(null);
+  const [workbook, setWorkbook] = useState<xlsx.WorkBook | null>(null);
+  const [sheetNames, setSheetNames] = useState<string[]>([]);
+  const [selectedSheet, setSelectedSheet] = useState<string>('');
   const [originalSheet, setOriginalSheet] = useState<ParsedSheet | null>(null);
   const [processedData, setProcessedData] = useState<JournalEntry[] | null>(null);
   const [isLoading, setIsLoading] = useState<'idle' | 'reading' | 'processing'>('idle');
@@ -48,6 +51,9 @@ export default function JournalConverter({ title }: { title?: string }) {
 
   const resetState = () => {
     setFile(null);
+    setWorkbook(null);
+    setSheetNames([]);
+    setSelectedSheet('');
     setOriginalSheet(null);
     setProcessedData(null);
     setError(null);
@@ -68,6 +74,39 @@ export default function JournalConverter({ title }: { title?: string }) {
     ).join('');
     return `<table>${headerRow}<tbody>${bodyRows}</tbody></table>`;
   };
+
+  const processSheet = (wb: xlsx.WorkBook, sheetName: string) => {
+    try {
+        if (!wb.SheetNames.includes(sheetName)) {
+            throw new Error(`Sheet "${sheetName}" not found in the workbook.`);
+        }
+        const worksheet = wb.Sheets[sheetName];
+        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
+
+        if (jsonData.length === 0) {
+            setOriginalSheet({ data: [], headers: [] });
+            toast({
+                variant: "default",
+                title: "Sheet is empty",
+                description: `Sheet "${sheetName}" has no data.`,
+            });
+            return;
+        }
+
+        const headers: string[] = Object.keys(jsonData[0]);
+        setOriginalSheet({ data: jsonData, headers });
+        setError(null);
+    } catch (err) {
+        const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during sheet processing.";
+        setError(errorMessage);
+        toast({
+            variant: "destructive",
+            title: "Sheet Processing Error",
+            description: errorMessage,
+        });
+        setOriginalSheet(null);
+    }
+  }
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
@@ -94,26 +133,24 @@ export default function JournalConverter({ title }: { title?: string }) {
             throw new Error("Could not read file content.");
         }
         
-        let workbook;
+        let wb;
         if (selectedFile.name.endsWith('.csv')) {
             const csvData = typeof fileContent === 'string' ? fileContent : new TextDecoder('utf-8').decode(fileContent as ArrayBuffer);
-            workbook = xlsx.read(csvData, { type: 'string' });
+            wb = xlsx.read(csvData, { type: 'string' });
         } else {
-            workbook = xlsx.read(fileContent as ArrayBuffer, { type: 'array' });
+            wb = xlsx.read(fileContent as ArrayBuffer, { type: 'array' });
         }
         
-        const firstSheetName = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[firstSheetName];
-        
-        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
+        setWorkbook(wb);
+        setSheetNames(wb.SheetNames);
+        const firstSheetName = wb.SheetNames[0];
 
-        if (jsonData.length < 1) {
-            throw new Error("The selected sheet is empty.");
+        if (firstSheetName) {
+            setSelectedSheet(firstSheetName);
+            processSheet(wb, firstSheetName);
+        } else {
+            throw new Error("No sheets found in file.");
         }
-        
-        const headers: string[] = Object.keys(jsonData[0]);
-        
-        setOriginalSheet({ data: jsonData, headers });
         
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during file processing.";
@@ -143,6 +180,17 @@ export default function JournalConverter({ title }: { title?: string }) {
         reader.readAsArrayBuffer(selectedFile);
     }
   };
+
+  const handleSheetChange = (sheetName: string) => {
+    if (workbook && sheetName) {
+        setIsLoading('reading');
+        setSelectedSheet(sheetName);
+        setOriginalSheet(null);
+        setProcessedData(null);
+        processSheet(workbook, sheetName);
+        setIsLoading('idle');
+    }
+  }
 
   const handleProcess = () => {
     if (!originalSheet || !debitColumn || !creditColumn) {
@@ -209,7 +257,7 @@ export default function JournalConverter({ title }: { title?: string }) {
         const totalDebit = processedData.reduce((sum, entry) => sum + (typeof entry.เดบิต === 'number' ? entry.เดบิต : 0), 0);
         const totalCredit = processedData.reduce((sum, entry) => sum + (typeof entry.เครดิต === 'number' ? entry.เครดิต : 0), 0);
 
-        const dataForSheet = [
+        const dataForSheet: JournalEntry[] = [
             ...processedData,
             {
                 ลำดับ: '',
@@ -274,14 +322,14 @@ export default function JournalConverter({ title }: { title?: string }) {
         )}
         
         {file && (
-            <div className="p-4 border rounded-lg bg-secondary/30">
+            <div className="p-4 border rounded-lg bg-secondary/30 space-y-4">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <FileCheck2 className="h-8 w-8 text-green-500" />
                         <div>
                             <p className="font-semibold">{file.name}</p>
                             <p className="text-sm text-muted-foreground">
-                                {originalSheet ? `${originalSheet.data.length} แถว` : 'พร้อมที่จะประมวลผล'}
+                                {originalSheet ? `${originalSheet.data.length} แถว ในชีต "${selectedSheet}"` : 'พร้อมที่จะประมวลผล'}
                             </p>
                         </div>
                     </div>
@@ -290,6 +338,21 @@ export default function JournalConverter({ title }: { title?: string }) {
                         <span className="sr-only">ล้างไฟล์</span>
                     </Button>
                 </div>
+                {sheetNames.length > 1 && (
+                    <div className="space-y-2">
+                        <Label htmlFor="sheet-selector-journal">เลือกชีต</Label>
+                        <Select value={selectedSheet} onValueChange={handleSheetChange}>
+                            <SelectTrigger id="sheet-selector-journal" className="max-w-xs">
+                                <SelectValue placeholder="เลือกชีต..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {sheetNames.map(name => (
+                                    <SelectItem key={name} value={name}>{name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                )}
             </div>
         )}
         
@@ -361,3 +424,5 @@ export default function JournalConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
+    

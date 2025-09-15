@@ -29,6 +29,9 @@ type HeaderMapping = {
 
 export default function IvConverter({ title }: { title?: string }) {
   const [file, setFile] = useState<File | null>(null);
+  const [workbook, setWorkbook] = useState<xlsx.WorkBook | null>(null);
+  const [sheetNames, setSheetNames] = useState<string[]>([]);
+  const [selectedSheet, setSelectedSheet] = useState<string>('');
   const [originalSheet, setOriginalSheet] = useState<ParsedSheet | null>(null);
   const [processedData, setProcessedData] = useState<any[] | null>(null);
   const [isLoading, setIsLoading] = useState<'idle' | 'reading' | 'processing'>('idle');
@@ -46,6 +49,9 @@ export default function IvConverter({ title }: { title?: string }) {
 
   const resetState = () => {
     setFile(null);
+    setWorkbook(null);
+    setSheetNames([]);
+    setSelectedSheet('');
     setOriginalSheet(null);
     setProcessedData(null);
     setError(null);
@@ -65,6 +71,40 @@ export default function IvConverter({ title }: { title?: string }) {
     return `<table>${headerRow}<tbody>${bodyRows}</tbody></table>`;
   };
 
+  const processSheet = (wb: xlsx.WorkBook, sheetName: string) => {
+    try {
+        if (!wb.SheetNames.includes(sheetName)) {
+            throw new Error(`Sheet "${sheetName}" not found in the workbook.`);
+        }
+        const worksheet = wb.Sheets[sheetName];
+        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
+
+        if (jsonData.length === 0) {
+            setOriginalSheet({ data: [], headers: [] });
+            toast({
+                variant: "default",
+                title: "Sheet is empty",
+                description: `Sheet "${sheetName}" has no data.`,
+            });
+            return;
+        }
+
+        const headers = Object.keys(jsonData[0]);
+        setOriginalSheet({ data: jsonData, headers });
+        setError(null);
+    } catch (err) {
+        const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during sheet processing.";
+        setError(errorMessage);
+        toast({
+            variant: "destructive",
+            title: "Sheet Processing Error",
+            description: errorMessage,
+        });
+        setOriginalSheet(null);
+    }
+  }
+
+
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
     if (!selectedFile) return;
@@ -80,24 +120,25 @@ export default function IvConverter({ title }: { title?: string }) {
 
     resetState();
     setFile(selectedFile);
-setIsLoading('reading');
+    setIsLoading('reading');
 
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
-        const workbook = xlsx.read(data, { type: 'array', cellDates: true });
-        const firstSheetName = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[firstSheetName];
+        const wb = xlsx.read(data, { type: 'array', cellDates: true });
         
-        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
+        setWorkbook(wb);
+        setSheetNames(wb.SheetNames);
+        const firstSheetName = wb.SheetNames[0];
 
-        if (jsonData.length === 0) {
-            throw new Error("The selected sheet is empty.");
+        if (firstSheetName) {
+            setSelectedSheet(firstSheetName);
+            processSheet(wb, firstSheetName);
+        } else {
+            throw new Error("No sheets found in Excel file.");
         }
-        
-        const headers = Object.keys(jsonData[0]);
-        setOriginalSheet({ data: jsonData, headers });
+
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during file processing.";
         setError(errorMessage);
@@ -122,6 +163,17 @@ setIsLoading('reading');
     reader.readAsArrayBuffer(selectedFile);
   };
   
+  const handleSheetChange = (sheetName: string) => {
+    if (workbook && sheetName) {
+        setIsLoading('reading');
+        setSelectedSheet(sheetName);
+        setOriginalSheet(null);
+        setProcessedData(null);
+        processSheet(workbook, sheetName);
+        setIsLoading('idle');
+    }
+  }
+
   const handleMappingChange = (templateHeader: string, sourceHeader: string) => {
     setHeaderMapping(prev => ({ ...prev, [templateHeader]: sourceHeader }));
   };
@@ -233,14 +285,14 @@ setIsLoading('reading');
         )}
         
         {file && (
-            <div className="p-4 border rounded-lg bg-secondary/30">
+            <div className="p-4 border rounded-lg bg-secondary/30 space-y-4">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <FileCheck2 className="h-8 w-8 text-green-500" />
                         <div>
                             <p className="font-semibold">{file.name}</p>
                             <p className="text-sm text-muted-foreground">
-                                {originalSheet ? `${originalSheet.data.length} แถว` : 'พร้อมที่จะประมวลผล'}
+                                {originalSheet ? `${originalSheet.data.length} แถว ในชีต "${selectedSheet}"` : 'พร้อมที่จะประมวลผล'}
                             </p>
                         </div>
                     </div>
@@ -249,6 +301,21 @@ setIsLoading('reading');
                         <span className="sr-only">ล้างไฟล์</span>
                     </Button>
                 </div>
+                 {sheetNames.length > 1 && (
+                    <div className="space-y-2">
+                        <Label htmlFor="sheet-selector-iv">เลือกชีต</Label>
+                        <Select value={selectedSheet} onValueChange={handleSheetChange}>
+                            <SelectTrigger id="sheet-selector-iv" className="max-w-xs">
+                                <SelectValue placeholder="เลือกชีต..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {sheetNames.map(name => (
+                                    <SelectItem key={name} value={name}>{name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                )}
             </div>
         )}
         
@@ -320,3 +387,5 @@ setIsLoading('reading');
     </Card>
   );
 }
+
+    

@@ -11,6 +11,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Upload, FileCheck2, Loader2, Download, X, FileSpreadsheet } from 'lucide-react';
 import { processExcelData } from '@/ai/flows/filter-excel-data-with-llm';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 
 type ProcessedSheet = {
   data: any[];
@@ -25,6 +26,9 @@ type OriginalSheet = {
 
 export default function SplitColumnConverter({ title }: { title?: string, targetColumn?: string }) {
   const [file, setFile] = useState<File | null>(null);
+  const [workbook, setWorkbook] = useState<xlsx.WorkBook | null>(null);
+  const [sheetNames, setSheetNames] = useState<string[]>([]);
+  const [selectedSheet, setSelectedSheet] = useState<string>('');
   const [originalSheet, setOriginalSheet] = useState<OriginalSheet | null>(null);
   const [processedSheet, setProcessedSheet] = useState<ProcessedSheet | null>(null);
   const [isLoading, setIsLoading] = useState<'idle' | 'reading' | 'processing'>('idle');
@@ -40,6 +44,9 @@ export default function SplitColumnConverter({ title }: { title?: string, target
 
   const resetState = () => {
     setFile(null);
+    setWorkbook(null);
+    setSheetNames([]);
+    setSelectedSheet('');
     setOriginalSheet(null);
     setProcessedSheet(null);
     setError(null);
@@ -59,9 +66,48 @@ export default function SplitColumnConverter({ title }: { title?: string, target
     }).join('');
     return `<table>${headerRow}<tbody>${bodyRows}</tbody></table>`;
   };
+
+  const processSheet = useCallback(async (wb: xlsx.WorkBook, sheetName: string) => {
+    setIsLoading('reading');
+    try {
+      if (!wb.SheetNames.includes(sheetName)) {
+        throw new Error(`Sheet "${sheetName}" not found in the workbook.`);
+      }
+      const worksheet = wb.Sheets[sheetName];
+      const data: any[] = xlsx.utils.sheet_to_json(worksheet);
+
+      if (data.length === 0) {
+          throw new Error("Sheet is empty");
+      }
+      const headers = Object.keys(data[0]);
+      
+      const fileBuffer = xlsx.write(wb, { type: 'buffer', bookType: 'xlsx' });
+
+      setOriginalSheet({ 
+          fileBuffer, 
+          headers: headers.filter(h => h),
+          rowCount: data.length
+      });
+      setSelectedColumn('');
+      setProcessedSheet(null);
+      setError(null);
+
+    } catch(err) {
+        const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during sheet processing.";
+        setError(errorMessage);
+        toast({
+            variant: "destructive",
+            title: "Sheet Processing Error",
+            description: errorMessage,
+        });
+        setOriginalSheet(null);
+    } finally {
+        setIsLoading('idle');
+    }
+  }, [toast]);
   
-  const handleProcess = useCallback(async (sheet: OriginalSheet, column: string) => {
-    if (!sheet || !column) {
+  const handleProcess = useCallback(async (fileBuffer: ArrayBuffer, column: string) => {
+    if (!fileBuffer || !column) {
       setProcessedSheet(null);
       setError(null);
       return;
@@ -73,7 +119,7 @@ export default function SplitColumnConverter({ title }: { title?: string, target
 
     try {
       const result = await processExcelData({ 
-        fileBuffer: sheet.fileBuffer,
+        fileBuffer: fileBuffer,
         columnToSplit: column
       });
       if (!result.success) {
@@ -113,23 +159,17 @@ export default function SplitColumnConverter({ title }: { title?: string, target
 
     try {
       const arrayBuffer = await selectedFile.arrayBuffer();
-      const workbook = xlsx.read(arrayBuffer, { type: 'buffer' });
-      const firstSheetName = workbook.SheetNames[0];
-      const worksheet = workbook.Sheets[firstSheetName];
-      const data: any[] = xlsx.utils.sheet_to_json(worksheet);
+      const wb = xlsx.read(arrayBuffer, { type: 'buffer' });
+      setWorkbook(wb);
+      setSheetNames(wb.SheetNames);
+      const firstSheetName = wb.SheetNames[0];
 
-      if (data.length === 0) {
-        throw new Error("File is empty");
+      if (firstSheetName) {
+        setSelectedSheet(firstSheetName);
+        await processSheet(wb, firstSheetName);
+      } else {
+        throw new Error("No sheets found in file.");
       }
-      
-      const headers = Object.keys(data[0]);
-
-      const sheet = { 
-          fileBuffer: arrayBuffer, 
-          headers: headers.filter(h => h),
-          rowCount: data.length
-      };
-      setOriginalSheet(sheet);
 
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "An unknown error occurred during processing.";
@@ -145,10 +185,17 @@ export default function SplitColumnConverter({ title }: { title?: string, target
     }
   };
 
+  const handleSheetChange = async (sheetName: string) => {
+    if (workbook && sheetName) {
+        setSelectedSheet(sheetName);
+        await processSheet(workbook, sheetName);
+    }
+  }
+
   const handleColumnSelectionChange = (column: string) => {
     setSelectedColumn(column);
     if (originalSheet) {
-        handleProcess(originalSheet, column);
+        handleProcess(originalSheet.fileBuffer, column);
     }
   };
 
@@ -208,7 +255,7 @@ export default function SplitColumnConverter({ title }: { title?: string, target
           <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg border-border hover:border-primary transition-colors">
             <Upload className="w-12 h-12 text-muted-foreground mb-4" />
              <h3 className="text-lg font-semibold mb-2">1. อัปโหลดไฟล์ของคุณ</h3>
-            <Button onClick={handleFileSelect} disabled={isLoading !== 'idle'}>
+            <Button onClick={handleFileSelect} disabled={isLoading === 'reading'}>
               {isLoading === 'reading' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
               {isLoading === 'reading' ? 'กำลังอ่าน...' : 'เลือกไฟล์ Excel/CSV'}
             </Button>
@@ -218,14 +265,14 @@ export default function SplitColumnConverter({ title }: { title?: string, target
         )}
 
         {file && (
-            <div className="p-4 border rounded-lg bg-secondary/30">
+            <div className="p-4 border rounded-lg bg-secondary/30 space-y-4">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <FileCheck2 className="h-8 w-8 text-green-500" />
                         <div>
                             <p className="font-semibold">{file.name}</p>
                              <p className="text-sm text-muted-foreground">
-                                {originalSheet ? `${originalSheet.rowCount} แถว` : 'อัปโหลดสำเร็จ'}
+                                {originalSheet ? `${originalSheet.rowCount} แถว ในชีต "${selectedSheet}"` : 'อัปโหลดสำเร็จ'}
                             </p>
                         </div>
                     </div>
@@ -234,6 +281,21 @@ export default function SplitColumnConverter({ title }: { title?: string, target
                         <span className="sr-only">ล้างไฟล์</span>
                     </Button>
                 </div>
+                {sheetNames.length > 1 && (
+                    <div className="space-y-2">
+                        <Label htmlFor="sheet-selector-split">เลือกชีต</Label>
+                        <Select value={selectedSheet} onValueChange={handleSheetChange}>
+                            <SelectTrigger id="sheet-selector-split" className="max-w-xs">
+                                <SelectValue placeholder="เลือกชีต..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {sheetNames.map(name => (
+                                    <SelectItem key={name} value={name}>{name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                )}
             </div>
         )}
 
@@ -300,3 +362,5 @@ export default function SplitColumnConverter({ title }: { title?: string, target
     </Card>
   );
 }
+
+    
