@@ -1,10 +1,10 @@
 
-import ExcelConverter from '@/components/excel-converter';
+import IvConverter from '@/components/iv-converter';
 
 export default function IvPage() {
   return (
     <main className="w-full">
-      <ExcelConverter title="Excel file IV ขายเชื่อ" />
+      <IvConverter title="จับคู่ข้อมูล IV ขายเชื่อ" />
     </main>
   );
 }
