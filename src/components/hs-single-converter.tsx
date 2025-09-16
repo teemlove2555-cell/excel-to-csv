@@ -81,11 +81,18 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
   const [isLoading, setIsLoading] = useState<'idle' | 'reading' | 'processing'>('idle');
   const [error, setError] = useState<string | null>(null);
   
-  const TEMPLATE_HEADERS = useMemo(() => [
-    'ลำดับ', docType, 'วันที่', 'INV', 'รหัสลูกค้า', 'ชื่อลูกค้า', 'TAXID', 'OR',
-    'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'VAT', 'รวมทั้งสิ้น',
-    'ช่องทางชำระ 1', 'ช่องทางชำระ 2', 'ช่องทางชำระ 3', 'ช่องทางชำระ 4', 'ช่องทางชำระ 5'
-  ], [docType]);
+  const TEMPLATE_HEADERS = useMemo(() => {
+    const baseHeaders = [
+      'ลำดับ', docType, 'วันที่', 'INV', 'รหัสลูกค้า', 'ชื่อลูกค้า', 'TAXID', 'OR',
+      'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'VAT', 'รวมทั้งสิ้น',
+      'ช่องทางชำระ 1', 'ช่องทางชำระ 2', 'ช่องทางชำระ 3', 'ช่องทางชำระ 4', 'ช่องทางชำระ 5'
+    ];
+    if (docType === 'OE') {
+      return baseHeaders.filter(h => h !== 'จำนวน');
+    }
+    return baseHeaders;
+  }, [docType]);
+
 
   const [headerMapping, setHeaderMapping] = useState<HeaderMapping>(
     TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {})
@@ -244,7 +251,7 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
                     value = '4100-01';
                 } else if (templateHeader === 'ชื่อสินค้า') {
                     value = 'รายได้จากการขายสินค้า';
-                } else if (templateHeader === 'จำนวน') {
+                } else if (docType !== 'OE' && templateHeader === 'จำนวน') {
                     value = 1;
                 } else if (sourceHeader && originalRow[sourceHeader] !== undefined) {
                     value = originalRow[sourceHeader];
@@ -272,7 +279,7 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
     } finally {
       setIsLoading('idle');
     }
-  }, [originalSheet, headerMapping, toast, TEMPLATE_HEADERS]);
+  }, [originalSheet, headerMapping, toast, TEMPLATE_HEADERS, docType]);
   
   useEffect(() => {
       handleProcess();
