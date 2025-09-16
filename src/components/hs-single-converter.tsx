@@ -88,7 +88,7 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
       'ช่องทางชำระ 1', 'ช่องทางชำระ 2', 'ช่องทางชำระ 3', 'ช่องทางชำระ 4', 'ช่องทางชำระ 5'
     ];
     if (docType === 'OE') {
-      return baseHeaders.filter(h => h !== 'จำนวน');
+      return baseHeaders.filter(h => h !== 'จำนวน' && h !== 'ส่วนลด');
     }
     return baseHeaders;
   }, [docType]);
