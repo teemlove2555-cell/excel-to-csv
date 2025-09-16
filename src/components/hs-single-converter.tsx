@@ -82,11 +82,16 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
   const [error, setError] = useState<string | null>(null);
   
   const TEMPLATE_HEADERS = useMemo(() => {
-    const baseHeaders = [
+    let baseHeaders = [
       'ลำดับ', docType, 'วันที่', 'INV', 'รหัสลูกค้า', 'ชื่อลูกค้า', 'TAXID', 'OR',
       'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'VAT', 'รวมทั้งสิ้น',
       'ช่องทางชำระ 1', 'ช่องทางชำระ 2', 'ช่องทางชำระ 3', 'ช่องทางชำระ 4', 'ช่องทางชำระ 5'
     ];
+
+    if (docType === 'OE' || docType === 'HP') {
+      baseHeaders = baseHeaders.map(h => h === 'ชื่อลูกค้า' ? 'ชื่อผู้จำหน่าย/บริการ' : h);
+    }
+
     if (docType === 'OE') {
       return baseHeaders.filter(h => h !== 'จำนวน' && h !== 'ส่วนลด');
     }

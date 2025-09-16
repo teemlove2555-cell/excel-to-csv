@@ -17,11 +17,6 @@ type ParsedSheet = {
   headers: string[];
 };
 
-const TEMPLATE_HEADERS: string[] = [
-    'ลำดับ', 'IV', 'วันที่', 'INV', 'รหัสลูกค้า', 'ชื่อลูกค้า', 'TAXID', 'OR',
-    'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'VAT', 'รวมทั้งสิ้น'
-];
-
 type HeaderMapping = {
     [key: string]: string | null;
 };
@@ -85,12 +80,31 @@ export default function IvConverter({ title }: { title?: string }) {
   const [processedData, setProcessedData] = useState<any[] | null>(null);
   const [isLoading, setIsLoading] = useState<'idle' | 'reading' | 'processing'>('idle');
   const [error, setError] = useState<string | null>(null);
+
+  const isPurchase = useMemo(() => title?.includes('ซื้อเชื่อ'), [title]);
+
+  const TEMPLATE_HEADERS: string[] = useMemo(() => {
+    let headers = [
+        'ลำดับ', isPurchase ? 'RR' : 'IV', 'วันที่', 'INV', 'รหัสลูกค้า', 'ชื่อลูกค้า', 'TAXID', 'OR',
+        'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'VAT', 'รวมทั้งสิ้น'
+    ];
+    if (isPurchase) {
+      headers = headers.map(h => h === 'ชื่อลูกค้า' ? 'ชื่อผู้จำหน่าย/บริการ' : h);
+    }
+    return headers;
+  }, [isPurchase]);
+  
   const [headerMapping, setHeaderMapping] = useState<HeaderMapping>(
     TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {})
   );
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  
+  useEffect(() => {
+    setHeaderMapping(TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {}));
+  }, [TEMPLATE_HEADERS]);
+
 
   const handleFileSelect = () => {
     fileInputRef.current?.click();
@@ -156,7 +170,7 @@ export default function IvConverter({ title }: { title?: string }) {
     } finally {
         setIsLoading('idle');
     }
-  }, [toast]);
+  }, [toast, TEMPLATE_HEADERS]);
 
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -226,8 +240,6 @@ export default function IvConverter({ title }: { title?: string }) {
     setIsLoading('processing');
     setError(null);
 
-    const isPurchase = title?.includes('ซื้อเชื่อ');
-
     try {
         const mappedData = originalSheet.data.map(originalRow => {
             const newRow: Record<string, any> = {};
@@ -271,7 +283,7 @@ export default function IvConverter({ title }: { title?: string }) {
     } finally {
       setIsLoading('idle');
     }
-  }, [originalSheet, headerMapping, toast, title]);
+  }, [originalSheet, headerMapping, toast, isPurchase, TEMPLATE_HEADERS]);
   
   useEffect(() => {
       handleProcess();
@@ -288,7 +300,7 @@ export default function IvConverter({ title }: { title?: string }) {
   const processedPreviewContent = useMemo(() => {
     if (!processedData) return '';
     return generatePreviewHtml(processedData, TEMPLATE_HEADERS);
-  }, [processedData]);
+  }, [processedData, TEMPLATE_HEADERS]);
 
   const handleDownload = () => {
     if (!processedData || processedData.length === 0) {
