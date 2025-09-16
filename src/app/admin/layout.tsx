@@ -12,7 +12,7 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { FileSpreadsheet, Home, BookKey, GanttChartSquare, Users } from 'lucide-react';
+import { FileSpreadsheet, Home, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import AuthGuard from '@/components/auth-guard';
@@ -33,8 +33,6 @@ const menuItems = [
   { href: '/admin/oest', label: 'OEST ค่าใช้จ่ายหลายรายการ', icon: FileSpreadsheet },
   { href: '/admin/re', label: 'RE รับชำระหนี้', icon: FileSpreadsheet },
   { href: '/admin/ps', label: 'PS จ่ายชำระหนี้', icon: FileSpreadsheet },
-  { href: '/admin/journal', label: 'Journal', icon: BookKey },
-  { href: '/admin/tracking', label: 'ระบบติดตามงาน', icon: GanttChartSquare },
 ];
 
 export default function AdminLayout({
