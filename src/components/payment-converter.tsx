@@ -86,7 +86,6 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
   
   const TEMPLATE_HEADERS = useMemo(() => {
     let baseHeaders = [
-      'ลำดับ',
       docType,
       'วัน เดือน ปี',
       docType === 'RE' ? 'AR' : 'AP',
@@ -258,15 +257,13 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
     setError(null);
 
     try {
-        const mappedData = originalSheet.data.map((originalRow, index) => {
+        const mappedData = originalSheet.data.map((originalRow) => {
             const newRow: Record<string, any> = {};
             for (const templateHeader of TEMPLATE_HEADERS) {
                 const sourceHeader = headerMapping[templateHeader];
                 let value = '';
 
-                if (templateHeader === 'ลำดับ') {
-                    value = index + 1;
-                } else if (sourceHeader && originalRow[sourceHeader] !== undefined) {
+                if (sourceHeader && originalRow[sourceHeader] !== undefined) {
                     value = originalRow[sourceHeader];
                 }
                 
