@@ -28,11 +28,11 @@ const menuItems = [
   { href: '/admin/oe', label: 'OE ค่าใช้จ่าย', icon: FileSpreadsheet },
   { href: '/admin/re', label: 'RE รับชำระหนี้', icon: FileSpreadsheet },
   { href: '/admin/ps', label: 'PS จ่ายชำระหนี้', icon: FileSpreadsheet },
-  { href: '/admin/oest', label: 'OEST ค่าใช้จ่ายหลายรายการ', icon: FileSpreadsheet },
   { href: '/admin/hsst', label: 'HSST ขายสดหลายรายการ', icon: FileSpreadsheet },
   { href: '/admin/ivst', label: 'IVST ขายเชื่อ หลายรายการ', icon: FileSpreadsheet },
   { href: '/admin/hpst', label: 'HPST ซื้อสดหลายรายการ', icon: FileSpreadsheet },
   { href: '/admin/rrst', label: 'RRST ซื้อเชื่อหลายรายการ', icon: FileSpreadsheet },
+  { href: '/admin/oest', label: 'OEST ค่าใช้จ่ายหลายรายการ', icon: FileSpreadsheet },
   { href: '/admin/journal', label: 'Journal', icon: BookKey },
   { href: '/admin/tracking', label: 'ระบบติดตามงาน', icon: GanttChartSquare },
 ];
