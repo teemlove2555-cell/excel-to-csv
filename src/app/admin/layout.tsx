@@ -15,7 +15,6 @@ import {
 import { FileSpreadsheet, Home, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import AuthGuard from '@/components/auth-guard';
 
 
 const menuItems = [
@@ -44,7 +43,6 @@ export default function AdminLayout({
   const currentPage = menuItems.find(item => item.href === pathname)?.label || 'Dashboard';
 
   return (
-    <AuthGuard>
       <SidebarProvider>
         <Sidebar>
           <SidebarHeader>
@@ -79,6 +77,5 @@ export default function AdminLayout({
           <div className="p-4">{children}</div>
         </SidebarInset>
       </SidebarProvider>
-    </AuthGuard>
   );
 }
