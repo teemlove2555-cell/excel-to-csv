@@ -247,9 +247,9 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
                 const sourceHeader = headerMapping[templateHeader];
                 let value = '';
 
-                if (templateHeader === 'รหัสสินค้า') {
+                if (docType !== 'OE' && templateHeader === 'รหัสสินค้า') {
                     value = '4100-01';
-                } else if (templateHeader === 'ชื่อสินค้า') {
+                } else if (docType !== 'OE' && templateHeader === 'ชื่อสินค้า') {
                     value = 'รายได้จากการขายสินค้า';
                 } else if (docType !== 'OE' && templateHeader === 'จำนวน') {
                     value = 1;
