@@ -90,6 +90,7 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
 
     if (docType === 'OE' || docType === 'HP') {
       baseHeaders = baseHeaders.map(h => h === 'ชื่อลูกค้า' ? 'ชื่อผู้จำหน่าย/บริการ' : h);
+      baseHeaders = baseHeaders.map(h => h === 'รหัสลูกค้า' ? 'รหัสผู้จำหน่าย' : h);
     }
 
     if (docType === 'OE') {

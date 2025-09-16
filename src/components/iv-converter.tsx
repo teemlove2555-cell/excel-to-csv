@@ -90,6 +90,7 @@ export default function IvConverter({ title }: { title?: string }) {
     ];
     if (isPurchase) {
       headers = headers.map(h => h === 'ชื่อลูกค้า' ? 'ชื่อผู้จำหน่าย/บริการ' : h);
+      headers = headers.map(h => h === 'รหัสลูกค้า' ? 'รหัสผู้จำหน่าย' : h);
     }
     return headers;
   }, [isPurchase]);
