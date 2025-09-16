@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Upload, FileCheck2, Loader2, Download, X, Settings, FileSpreadsheet, Sheet } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 
 type ParsedSheet = {
   data: any[];
@@ -81,6 +82,7 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
   const [processedData, setProcessedData] = useState<any[] | null>(null);
   const [isLoading, setIsLoading] = useState<'idle' | 'reading' | 'processing'>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [groupRows, setGroupRows] = useState<boolean>(true);
   
   const TEMPLATE_HEADERS = useMemo(() => {
     let baseHeaders = [
@@ -133,6 +135,7 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
     setProcessedData(null);
     setError(null);
     setIsLoading('idle');
+    setGroupRows(true);
     setHeaderMapping(TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {}));
     if (fileInputRef.current) {
         fileInputRef.current.value = '';
@@ -319,7 +322,34 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
     }
 
     try {
-      const worksheet = xlsx.utils.json_to_sheet(processedData, { header: TEMPLATE_HEADERS });
+      let dataToSheet = processedData;
+
+      if (groupRows) {
+        const dataWithBlanks = [];
+        const groupColumnHeader = docType; // 'RE' or 'PS'
+        const blankRow = TEMPLATE_HEADERS.reduce((acc, header) => {
+          acc[header] = '';
+          return acc;
+        }, {} as Record<string, any>);
+
+        for (let i = 0; i < processedData.length; i++) {
+          const currentRow = processedData[i];
+          dataWithBlanks.push(currentRow);
+
+          const nextRow = processedData[i + 1];
+          
+          if (nextRow) {
+            const currentValue = currentRow[groupColumnHeader];
+            const nextValue = nextRow[groupColumnHeader];
+            if (currentValue !== nextValue) {
+              dataWithBlanks.push(blankRow);
+            }
+          }
+        }
+        dataToSheet = dataWithBlanks;
+      }
+
+      const worksheet = xlsx.utils.json_to_sheet(dataToSheet, { header: TEMPLATE_HEADERS });
       const workbook = xlsx.utils.book_new();
       xlsx.utils.book_append_sheet(workbook, worksheet, "Sheet1");
 
@@ -440,6 +470,10 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
         
         {processedData && (
             <>
+                <div className="flex items-center space-x-2 my-4">
+                    <Switch id="group-rows" checked={groupRows} onCheckedChange={setGroupRows} />
+                    <Label htmlFor="group-rows">รวมกลุ่มเดียวกัน (เว้นบรรทัด)</Label>
+                </div>
                 <div>
                     <h3 className="text-lg font-semibold mb-2 mt-4">3. ตัวอย่างข้อมูลที่จับคู่แล้ว</h3>
                     <p className="text-sm text-muted-foreground mb-4">นี่คือตัวอย่างข้อมูล 10 แถวแรกตามรูปแบบใหม่</p>
@@ -464,7 +498,5 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
     </Card>
   );
 }
-
-
-
+    
     
