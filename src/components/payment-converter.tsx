@@ -96,7 +96,8 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
       'WTH',
       'Bank',
       'Fee',
-      'Cash'
+      'Cash',
+      'NEXT'
     ];
 
     if (docType === 'RE') {
