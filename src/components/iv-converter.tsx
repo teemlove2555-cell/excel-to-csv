@@ -226,6 +226,8 @@ export default function IvConverter({ title }: { title?: string }) {
     setIsLoading('processing');
     setError(null);
 
+    const isPurchase = title?.includes('ซื้อเชื่อ');
+
     try {
         const mappedData = originalSheet.data.map(originalRow => {
             const newRow: Record<string, any> = {};
@@ -233,7 +235,11 @@ export default function IvConverter({ title }: { title?: string }) {
                 const sourceHeader = headerMapping[templateHeader];
                 let value = '';
 
-                if (templateHeader === 'รหัสสินค้า') {
+                if (isPurchase && templateHeader === 'รหัสสินค้า') {
+                    value = '5130-01';
+                } else if (isPurchase && templateHeader === 'ชื่อสินค้า') {
+                    value = 'ซื้อสินค้าเพื่อขาย';
+                } else if (templateHeader === 'รหัสสินค้า') {
                     value = '4100-01';
                 } else if (templateHeader === 'ชื่อสินค้า') {
                     value = 'รายได้จากการขายสินค้า';
@@ -265,7 +271,7 @@ export default function IvConverter({ title }: { title?: string }) {
     } finally {
       setIsLoading('idle');
     }
-  }, [originalSheet, headerMapping, toast]);
+  }, [originalSheet, headerMapping, toast, title]);
   
   useEffect(() => {
       handleProcess();
