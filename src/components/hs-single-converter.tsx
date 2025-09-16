@@ -17,12 +17,6 @@ type ParsedSheet = {
   headers: string[];
 };
 
-const TEMPLATE_HEADERS: string[] = [
-    'ลำดับ', 'HS', 'วันที่', 'INV', 'รหัสลูกค้า', 'ชื่อลูกค้า', 'TAXID', 'OR',
-    'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'VAT', 'รวมทั้งสิ้น',
-    'ช่องทางชำระ 1', 'ช่องทางชำระ 2', 'ช่องทางชำระ 3', 'ช่องทางชำระ 4', 'ช่องทางชำระ 5'
-];
-
 type HeaderMapping = {
     [key: string]: string | null;
 };
@@ -77,7 +71,7 @@ const formatDateValue = (value: any): string => {
 };
 
 
-export default function HsSingleConverter({ title }: { title?: string }) {
+export default function HsSingleConverter({ title, docType = 'HS' }: { title?: string, docType?: string }) {
   const [file, setFile] = useState<File | null>(null);
   const [workbook, setWorkbook] = useState<xlsx.WorkBook | null>(null);
   const [sheetNames, setSheetNames] = useState<string[]>([]);
@@ -86,12 +80,24 @@ export default function HsSingleConverter({ title }: { title?: string }) {
   const [processedData, setProcessedData] = useState<any[] | null>(null);
   const [isLoading, setIsLoading] = useState<'idle' | 'reading' | 'processing'>('idle');
   const [error, setError] = useState<string | null>(null);
+  
+  const TEMPLATE_HEADERS = useMemo(() => [
+    'ลำดับ', docType, 'วันที่', 'INV', 'รหัสลูกค้า', 'ชื่อลูกค้า', 'TAXID', 'OR',
+    'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'VAT', 'รวมทั้งสิ้น',
+    'ช่องทางชำระ 1', 'ช่องทางชำระ 2', 'ช่องทางชำระ 3', 'ช่องทางชำระ 4', 'ช่องทางชำระ 5'
+  ], [docType]);
+
   const [headerMapping, setHeaderMapping] = useState<HeaderMapping>(
     TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {})
   );
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  
+  useEffect(() => {
+    setHeaderMapping(TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {}));
+  }, [TEMPLATE_HEADERS]);
+
 
   const handleFileSelect = () => {
     fileInputRef.current?.click();
@@ -157,7 +163,7 @@ export default function HsSingleConverter({ title }: { title?: string }) {
     } finally {
         setIsLoading('idle');
     }
-  }, [toast]);
+  }, [toast, TEMPLATE_HEADERS]);
 
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -266,7 +272,7 @@ export default function HsSingleConverter({ title }: { title?: string }) {
     } finally {
       setIsLoading('idle');
     }
-  }, [originalSheet, headerMapping, toast]);
+  }, [originalSheet, headerMapping, toast, TEMPLATE_HEADERS]);
   
   useEffect(() => {
       handleProcess();
@@ -283,7 +289,7 @@ export default function HsSingleConverter({ title }: { title?: string }) {
   const processedPreviewContent = useMemo(() => {
     if (!processedData) return '';
     return generatePreviewHtml(processedData, TEMPLATE_HEADERS);
-  }, [processedData]);
+  }, [processedData, TEMPLATE_HEADERS]);
 
   const handleDownload = () => {
     if (!processedData || processedData.length === 0) {
@@ -305,7 +311,7 @@ export default function HsSingleConverter({ title }: { title?: string }) {
 
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
-      const fileName = file ? file.name.replace(/\.(xlsx|xls|csv)$/, '_hs_single_mapped.xlsx') : 'hs_single_mapped.xlsx';
+      const fileName = file ? file.name.replace(/\.(xlsx|xls|csv)$/, `_${docType.toLowerCase()}_single_mapped.xlsx`) : `${docType.toLowerCase()}_single_mapped.xlsx`;
       link.setAttribute('href', url);
       link.setAttribute('download', fileName);
       document.body.appendChild(link);
