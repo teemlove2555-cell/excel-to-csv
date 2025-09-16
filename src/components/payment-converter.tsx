@@ -83,7 +83,7 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
   const [error, setError] = useState<string | null>(null);
   
   const TEMPLATE_HEADERS = useMemo(() => {
-    return [
+    let baseHeaders = [
       'ลำดับ',
       docType,
       'วัน เดือน ปี',
@@ -98,6 +98,12 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
       'Fee',
       'Cash'
     ];
+
+    if (docType === 'RE') {
+      baseHeaders = baseHeaders.filter(h => h !== 'INV.');
+    }
+
+    return baseHeaders;
   }, [docType]);
 
 
@@ -457,6 +463,7 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
     </Card>
   );
 }
+
 
 
     
