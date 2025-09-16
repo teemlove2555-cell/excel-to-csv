@@ -1,10 +1,11 @@
 
-import ExcelConverter from '@/components/excel-converter';
+import PaymentConverter from '@/components/payment-converter';
 
 export default function PsPage() {
   return (
     <main className="w-full">
-      <ExcelConverter title="Excel file PS จ่ายชำระหนี้" />
+      <PaymentConverter title="Excel file PS จ่ายชำระหนี้" docType="PS" />
     </main>
   );
 }
+

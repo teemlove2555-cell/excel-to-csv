@@ -1,10 +1,11 @@
 
-import ExcelConverter from '@/components/excel-converter';
+import PaymentConverter from '@/components/payment-converter';
 
 export default function RePage() {
   return (
     <main className="w-full">
-      <ExcelConverter title="Excel file RE รับชำระหนี้" />
+      <PaymentConverter title="Excel file RE รับชำระหนี้" docType="RE" />
     </main>
   );
 }
+
