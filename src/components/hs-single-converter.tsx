@@ -92,6 +92,7 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
     
     if (docType === 'OE' || docType === 'HP') {
       baseHeaders = baseHeaders.map(h => h === 'ราคาต่อหน่วย' ? 'มูลค่าสินค้า/บริการ' : h);
+      baseHeaders = baseHeaders.map(h => h === 'อธิบาย' ? 'หมายเหตุ' : h);
     }
 
     if (docType !== 'OE' && docType !== 'HP') {
