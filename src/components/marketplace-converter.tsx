@@ -102,6 +102,7 @@ export default function MarketplaceConverter({ title }: { title?: string }) {
       'รหัสค่าขนส่ง',
       'จำนวนค่าขนส่ง',
       'ค่าจัดส่งที่ชำระโดยผู้ซื้อ',
+      'ส่วนลดท้ายบิล',
       'พนักงานขาย',
       'รหัสผู้รับสินค้า',
       'สูตรตั้งรหัส',
@@ -514,5 +515,3 @@ export default function MarketplaceConverter({ title }: { title?: string }) {
     </Card>
   );
 }
-
-    
