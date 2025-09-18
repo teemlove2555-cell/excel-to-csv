@@ -88,7 +88,7 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
     let baseHeaders = [
       docType,
       'วัน เดือน ปี',
-      docType === 'RE' ? 'AR/รหัสลูกค้า' : 'AP',
+      docType === 'RE' ? 'AR' : 'AP',
       docType === 'RE' ? 'ชื่อลูกค้า/ผู้บริการ' : 'ชื่อผู้จ่าย/บริการ',
       docType === 'RE' ? 'อ้างอิงใบเสร็จ' : 'อ้างอิงใบสำคัญจ่าย',
       'ใบกำกับภาษี',
@@ -107,6 +107,11 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
       baseHeaders[0] = 'RE/เลขที่ใบเสร็จ';
       baseHeaders = baseHeaders.map(h => h === 'ใบกำกับภาษี' ? 'รับชำระ INV./ใบกำกับภาษี' : h);
       baseHeaders = baseHeaders.map(h => h === 'จำนวนเงิน' ? 'จำนวนเงินยอดรับชำระ' : h);
+      baseHeaders = baseHeaders.map(h => h === 'AR' ? 'AR/รหัสลูกค้า' : h);
+      baseHeaders = baseHeaders.filter(h => h !== 'INV.' && h !== 'WTH');
+    } else if (docType === 'PS') {
+      baseHeaders[0] = 'PS/เลขที่ใบสำคัญจ่าย';
+      baseHeaders = baseHeaders.map(h => h === 'AP' ? 'AP/รหัสผู้จ่าย' : h);
       baseHeaders = baseHeaders.filter(h => h !== 'INV.' && h !== 'WTH');
     }
 
