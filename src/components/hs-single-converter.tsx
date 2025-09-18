@@ -99,9 +99,14 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
        baseHeaders = baseHeaders.map(h => h === 'รหัสผู้จำหน่าย' ? 'รหัสลูกค้า' : h);
     }
 
-    if (docType === 'OE' || docType === 'HP') {
+    if (docType === 'OE') {
       return baseHeaders.filter(h => h !== 'จำนวน' && h !== 'ส่วนลด');
     }
+    
+    if (docType === 'HP') {
+      return baseHeaders.filter(h => h !== 'ส่วนลด');
+    }
+
     return baseHeaders;
   }, [docType]);
 
@@ -267,7 +272,7 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
                     value = '4100-01';
                 } else if (docType !== 'OE' && templateHeader === 'ชื่อสินค้า') {
                     value = 'รายได้จากการขายสินค้า';
-                } else if (docType !== 'OE' && templateHeader === 'จำนวน') {
+                } else if (docType !== 'OE' && docType !== 'HP' && templateHeader === 'จำนวน') {
                     value = 1;
                 } else if (sourceHeader && originalRow[sourceHeader] !== undefined) {
                     value = originalRow[sourceHeader];
@@ -470,6 +475,8 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
     </Card>
   );
 }
+
+    
 
     
 
