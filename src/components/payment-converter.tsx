@@ -102,6 +102,7 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
     ];
 
     if (docType === 'RE') {
+      baseHeaders[0] = 'RE/เลขที่ใบเสร็จ';
       baseHeaders = baseHeaders.filter(h => h !== 'INV.');
     }
 
