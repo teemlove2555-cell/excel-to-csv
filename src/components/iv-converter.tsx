@@ -89,6 +89,13 @@ export default function IvConverter({ title }: { title?: string }) {
         isPurchase ? 'RR' : 'IV', 'วันที่', 'INV', 'รหัสผู้จำหน่าย', 'ชื่อผู้จำหน่าย/บริการ', 'TAXID', 'OR',
         'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'VAT', 'รวมทั้งสิ้น'
     ];
+    
+    headers = headers.filter(h => h !== 'ลำดับ');
+
+    if (isPurchase) {
+      headers = headers.map(h => h === 'ราคาต่อหน่วย' ? 'มูลค่าสินค้า/บริการ' : h);
+    }
+
     if (!isPurchase) {
       headers = headers.map(h => h === 'ชื่อผู้จำหน่าย/บริการ' ? 'ชื่อลูกค้า' : h);
       headers = headers.map(h => h === 'รหัสผู้จำหน่าย' ? 'รหัสลูกค้า' : h);
@@ -462,4 +469,5 @@ export default function IvConverter({ title }: { title?: string }) {
   );
 }
 
+    
     

@@ -88,6 +88,12 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
       'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'VAT', 'รวมทั้งสิ้น',
       'ช่องทางชำระ 1', 'ช่องทางชำระ 2', 'ช่องทางชำระ 3', 'ช่องทางชำระ 4', 'ช่องทางชำระ 5'
     ];
+    
+    baseHeaders = baseHeaders.filter(h => h !== 'ลำดับ');
+
+    if (docType === 'OE' || docType === 'HP') {
+      baseHeaders = baseHeaders.map(h => h === 'ราคาต่อหน่วย' ? 'มูลค่าสินค้า/บริการ' : h);
+    }
 
     if (docType !== 'OE' && docType !== 'HP') {
        baseHeaders = baseHeaders.map(h => h === 'ชื่อผู้จำหน่าย/บริการ' ? 'ชื่อลูกค้า' : h);
@@ -466,4 +472,5 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
   );
 }
 
+    
     
