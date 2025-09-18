@@ -110,8 +110,8 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
       baseHeaders = baseHeaders.map(h => h === 'AR' ? 'AR/รหัสลูกค้า' : h);
       baseHeaders = baseHeaders.filter(h => h !== 'INV.' && h !== 'WTH');
     } else if (docType === 'PS') {
-      baseHeaders[0] = 'PS/เลขที่ใบสำคัญจ่าย';
-      baseHeaders = baseHeaders.map(h => h === 'AP' ? 'AP/รหัสผู้จ่าย' : h);
+      baseHeaders[0] = 'PS/เลขที่ใบจ่ายเงิน';
+      baseHeaders = baseHeaders.map(h => h === 'AP' ? 'AP/รหัสผู้จำหน่าย' : h);
       baseHeaders = baseHeaders.filter(h => h !== 'INV.' && h !== 'WTH');
     }
 
