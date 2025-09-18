@@ -99,7 +99,7 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
       'ช่องทางชำระ 2',
       'ช่องทางชำระ 3',
       'ช่องทางชำระ 4',
-      'ช่องทางชำระ 5',
+      'รับชำระโดยเงินสด',
       'NEXT'
     ];
 
@@ -112,6 +112,8 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
     } else if (docType === 'PS') {
       baseHeaders[0] = 'PS/เลขที่ใบจ่ายเงิน';
       baseHeaders = baseHeaders.map(h => h === 'AP' ? 'AP/รหัสผู้จำหน่าย' : h);
+      baseHeaders = baseHeaders.map(h => h === 'ชื่อผู้จำหน่าย/บริการ' ? 'ชื่อผู้จำหน่าย/บริการ' : h);
+      baseHeaders = baseHeaders.map(h => h === 'หมายเหตุ/อ้างอิงใบสำคัญจ่าย' ? 'หมายเหตุ/อ้างอิงใบสำคัญจ่าย' : h);
       baseHeaders = baseHeaders.map(h => h === 'ใบกำกับภาษี' ? 'ตัดชำระ INV./ใบกำกับภาษี' : h);
       baseHeaders = baseHeaders.map(h => h === 'จำนวนเงิน' ? 'ยอดเงินตัดชำระ' : h);
       baseHeaders = baseHeaders.filter(h => h !== 'INV.' && h !== 'WTH');
@@ -518,3 +520,5 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
     </Card>
   );
 }
+
+    
