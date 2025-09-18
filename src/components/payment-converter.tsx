@@ -95,10 +95,11 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
       'INV.',
       'จำนวนเงิน',
       'WTH',
-      'Bank',
-      'Fee',
-      'Cash',
-      'NEXT'
+      'ช่องทางชำระ 1',
+      'ช่องทางชำระ 2',
+      'ช่องทางชำระ 3',
+      'ช่องทางชำระ 4',
+      'ช่องทางชำระ 5'
     ];
 
     if (docType === 'RE') {
