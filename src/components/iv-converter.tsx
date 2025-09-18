@@ -96,11 +96,13 @@ export default function IvConverter({ title }: { title?: string }) {
       headers = headers.map(h => h === 'ราคาต่อหน่วย' ? 'มูลค่าสินค้า/บริการ' : h);
       headers = headers.map(h => h === 'อธิบาย' ? 'หมายเหตุ' : h);
       headers = headers.map(h => h === 'INV' ? 'เลขที่บิล' : h);
-      headers = headers.filter(h => h !== 'ส่วนลด');
+      headers = headers.map(h => h === 'จำนวนเงินรวม' ? 'ยอดเงินสุทธิ' : h);
+      headers = headers.filter(h => h !== 'ส่วนลด' && h !== 'หมายเหตุ' && h !== 'รอบ' && h !== 'รหัสสินค้า' && h !== 'ชื่อสินค้า');
     } else {
       headers[0] = 'IV/เลขที่เอกสาร';
       headers = headers.map(h => h === 'INV' ? 'อ้างอิง' : h);
-      headers = headers.filter(h => h !== 'รอบ' && h !== 'อธิบาย');
+      headers = headers.map(h => h === 'จำนวนเงินรวม' ? 'ยอดเงินสุทธิ' : h);
+      headers = headers.filter(h => h !== 'รอบ' && h !== 'อธิบาย' && h !== 'รหัสสินค้า' && h !== 'ชื่อสินค้า' && h !== 'จำนวน' && h !== 'ราคาต่อหน่วย' && h !== 'ส่วนลด');
     }
 
     if (!isPurchase) {
@@ -259,21 +261,23 @@ export default function IvConverter({ title }: { title?: string }) {
     try {
         const mappedData = originalSheet.data.map(originalRow => {
             const newRow: Record<string, any> = {};
+            // Manually add hardcoded values that are no longer in TEMPLATE_HEADERS
+            if (isPurchase) {
+              newRow['รหัสสินค้า'] = '5130-01-7';
+              newRow['ชื่อสินค้า'] = 'ซื้อสินค้าเพื่อขาย';
+            } else {
+              newRow['รหัสสินค้า'] = '4100-01';
+              newRow['ชื่อสินค้า'] = 'รายได้จากการขายสินค้า';
+              newRow['จำนวน'] = 1;
+              newRow['ราคาต่อหน่วย'] = ''; // Or some other default
+              newRow['ส่วนลด'] = ''; // Or some other default
+            }
+
             for (const templateHeader of TEMPLATE_HEADERS) {
                 const sourceHeader = headerMapping[templateHeader];
                 let value = '';
 
-                if (isPurchase && templateHeader === 'รหัสสินค้า') {
-                    value = '5130-01-7';
-                } else if (isPurchase && templateHeader === 'ชื่อสินค้า') {
-                    value = 'ซื้อสินค้าเพื่อขาย';
-                } else if (templateHeader === 'รหัสสินค้า') {
-                    value = '4100-01';
-                } else if (templateHeader === 'ชื่อสินค้า') {
-                    value = 'รายได้จากการขายสินค้า';
-                } else if (templateHeader === 'จำนวน') {
-                    value = 1;
-                } else if (sourceHeader && originalRow[sourceHeader] !== undefined) {
+                if (sourceHeader && originalRow[sourceHeader] !== undefined) {
                     value = originalRow[sourceHeader];
                 }
                 
@@ -283,6 +287,12 @@ export default function IvConverter({ title }: { title?: string }) {
                     newRow[templateHeader] = value;
                 }
             }
+            
+            // Re-add keys that were filtered out from TEMPLATE_HEADERS but are needed in the final sheet
+            if (isPurchase) {
+                if (!newRow.hasOwnProperty('จำนวน')) newRow['จำนวน'] = 1;
+            }
+
             return newRow;
         });
 
@@ -329,7 +339,24 @@ export default function IvConverter({ title }: { title?: string }) {
     }
 
     try {
-      const worksheet = xlsx.utils.json_to_sheet(processedData, { header: TEMPLATE_HEADERS });
+      // Define the full set of headers for the output file, including the ones not in the mapping UI
+      let finalHeaders;
+      if (isPurchase) {
+        finalHeaders = [
+          'RR/เลขที่ใบรับสินค้า', 'วันที่', 'เลขที่บิล', 'รหัสผู้จำหน่าย', 'ชื่อผู้จำหน่าย/บริการ', 'TAXID', 'OR',
+          'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ภาษีมูลค่าเพิ่ม', 'ยอดเงินสุทธิ',
+          'รหัสสินค้า Non Vat', 'สินค้า Non Vat', 'จำนวน Non Vat', 'มูลค่าสินค้า/บริการ Non Vat'
+        ];
+      } else {
+        finalHeaders = [
+          'IV/เลขที่เอกสาร', 'วันที่', 'อ้างอิง', 'รหัสลูกค้า', 'ชื่อลูกค้า', 'TAXID', 'OR',
+          'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'ภาษีมูลค่าเพิ่ม', 'ยอดเงินสุทธิ',
+          'รหัสสินค้า Non Vat', 'สินค้า Non Vat', 'จำนวน Non Vat', 'มูลค่าสินค้า/บริการ Non Vat'
+        ];
+      }
+
+
+      const worksheet = xlsx.utils.json_to_sheet(processedData, { header: finalHeaders });
       const workbook = xlsx.utils.book_new();
       xlsx.utils.book_append_sheet(workbook, worksheet, "Sheet1");
 
@@ -488,4 +515,5 @@ export default function IvConverter({ title }: { title?: string }) {
   );
 }
 
+    
     
