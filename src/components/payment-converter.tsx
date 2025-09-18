@@ -88,7 +88,7 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
     let baseHeaders = [
       docType,
       'วัน เดือน ปี',
-      docType === 'RE' ? 'AR' : 'AP',
+      docType === 'RE' ? 'AR/รหัสลูกค้า' : 'AP',
       docType === 'RE' ? 'ชื่อลูกค้า/ผู้บริการ' : 'ชื่อผู้จ่าย/บริการ',
       docType === 'RE' ? 'อ้างอิงใบเสร็จ' : 'อ้างอิงใบสำคัญจ่าย',
       'ใบกำกับภาษี',
