@@ -407,7 +407,7 @@ export default function MarketplaceConverter({ title }: { title?: string }) {
             </div>
         )}
         
-        {originalSheet && (<div className="space-y-4 my-4">
+        <div className="space-y-4 my-4">
           <div>
             <h3 className="text-lg font-bold mb-2">2. จับคู่คอลัมน์</h3>
             <p className="text-sm text-muted-foreground mb-4">เลือกคอลัมน์จากไฟล์ของคุณ (Source) ให้ตรงกับคอลัมน์เป้าหมาย (Target)</p>
@@ -430,7 +430,7 @@ export default function MarketplaceConverter({ title }: { title?: string }) {
                               disabled={!originalSheet}
                           >
                             <SelectTrigger id={`map-${templateHeader}`}>
-                              <SelectValue placeholder="เลือกคอลัมน์ต้นทาง" />
+                              <SelectValue placeholder="เลือกคอลัมน์ต้นทาง (อัปโหลดไฟล์ก่อน)" />
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="null">-- ไม่ต้องเลือก --</SelectItem>
@@ -447,7 +447,7 @@ export default function MarketplaceConverter({ title }: { title?: string }) {
               </div>
             </div>
           </div>
-        </div>)}
+        </div>
         
         {processedData && (
             <>
@@ -475,5 +475,3 @@ export default function MarketplaceConverter({ title }: { title?: string }) {
     </Card>
   );
 }
-
-    
