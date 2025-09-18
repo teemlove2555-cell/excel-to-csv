@@ -99,6 +99,7 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
       baseHeaders = baseHeaders.map(h => h === 'อธิบาย' ? 'หมายเหตุ' : h);
       baseHeaders = baseHeaders.map(h => h === 'INV' ? 'เลขที่บิล' : h);
     } else if (docType === 'OE') {
+        baseHeaders[0] = 'OE/เลขที่เอกสาร';
         baseHeaders = baseHeaders.map(h => h === 'อธิบาย' ? 'คำอธิบาย' : h);
         baseHeaders = baseHeaders.map(h => h === 'INV' ? 'เลขที่บิล' : h);
     }
@@ -109,7 +110,7 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
     }
 
     if (docType === 'OE') {
-      return baseHeaders.filter(h => h !== 'จำนวน' && h !== 'ส่วนลด');
+      return baseHeaders.filter(h => h !== 'จำนวน' && h !== 'ส่วนลด' && h !== 'รอบ');
     }
     
     if (docType === 'HP') {
@@ -371,7 +372,7 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
   };
   
   const usedSourceHeaders = useMemo(() => {
-    return Object.values(headerMapping).filter(h => h && h !== 'null');
+    return Object.values(headerMapping).filter((h): h is string => !!h && h !== 'null');
   }, [headerMapping]);
 
   return (
@@ -502,5 +503,6 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
   );
 }
 
+    
     
     
