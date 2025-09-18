@@ -257,7 +257,7 @@ export default function IvConverter({ title }: { title?: string }) {
                 let value = '';
 
                 if (isPurchase && templateHeader === 'รหัสสินค้า') {
-                    value = '5130-01';
+                    value = '5130-01-7';
                 } else if (isPurchase && templateHeader === 'ชื่อสินค้า') {
                     value = 'ซื้อสินค้าเพื่อขาย';
                 } else if (templateHeader === 'รหัสสินค้า') {
@@ -468,6 +468,8 @@ export default function IvConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
+    
 
     
 
