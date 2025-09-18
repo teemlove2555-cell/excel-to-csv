@@ -87,7 +87,8 @@ export default function IvConverter({ title }: { title?: string }) {
   const TEMPLATE_HEADERS: string[] = useMemo(() => {
     let headers = [
         isPurchase ? 'RR' : 'IV', 'วันที่', 'INV', 'รหัสผู้จำหน่าย', 'ชื่อผู้จำหน่าย/บริการ', 'TAXID', 'OR',
-        'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'ภาษีมูลค่าเพิ่ม', 'จำนวนเงินรวม'
+        'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'ภาษีมูลค่าเพิ่ม', 'จำนวนเงินรวม',
+        'รหัสสินค้า Non Vat', 'สินค้า Non Vat', 'จำนวน Non Vat', 'มูลค่าสินค้า/บริการ Non Vat', 'อธิบาย'
     ];
     
     if (isPurchase) {
@@ -467,7 +468,5 @@ export default function IvConverter({ title }: { title?: string }) {
     </Card>
   );
 }
-
-    
 
     
