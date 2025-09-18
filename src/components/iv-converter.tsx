@@ -86,12 +86,13 @@ export default function IvConverter({ title }: { title?: string }) {
 
   const TEMPLATE_HEADERS: string[] = useMemo(() => {
     let headers = [
-        isPurchase ? 'RR/เลขที่ใบรับสินค้า' : 'IV', 'วันที่', 'INV', 'รหัสผู้จำหน่าย', 'ชื่อผู้จำหน่าย/บริการ', 'TAXID', 'OR',
+        isPurchase ? 'RR' : 'IV', 'วันที่', 'INV', 'รหัสผู้จำหน่าย', 'ชื่อผู้จำหน่าย/บริการ', 'TAXID', 'OR',
         'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'ภาษีมูลค่าเพิ่ม', 'จำนวนเงินรวม',
         'รหัสสินค้า Non Vat', 'สินค้า Non Vat', 'จำนวน Non Vat', 'มูลค่าสินค้า/บริการ Non Vat', 'อธิบาย', 'รอบ'
     ];
     
     if (isPurchase) {
+      headers[0] = 'RR/เลขที่ใบรับสินค้า';
       headers = headers.map(h => h === 'ราคาต่อหน่วย' ? 'มูลค่าสินค้า/บริการ' : h);
       headers = headers.map(h => h === 'อธิบาย' ? 'หมายเหตุ' : h);
       headers = headers.map(h => h === 'INV' ? 'เลขที่บิล' : h);
@@ -418,7 +419,7 @@ export default function IvConverter({ title }: { title?: string }) {
         
         <div className="space-y-4 my-4">
           <div>
-            <h3 className="text-lg font-semibold mb-2">2. จับคู่คอลัมน์</h3>
+            <h3 className="text-lg font-bold mb-2">2. จับคู่คอลัมน์</h3>
             <p className="text-sm text-muted-foreground mb-4">เลือกคอลัมน์จากไฟล์ของคุณ (Source) ให้ตรงกับคอลัมน์เป้าหมาย (Target)</p>
             <div className="p-4 border rounded-md">
               <div className="grid grid-cols-1 gap-4">

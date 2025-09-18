@@ -436,7 +436,7 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
         
         <div className="space-y-4 my-4">
           <div>
-            <h3 className="text-lg font-semibold mb-2">2. จับคู่คอลัมน์</h3>
+            <h3 className="text-lg font-bold mb-2">2. จับคู่คอลัมน์</h3>
             <p className="text-sm text-muted-foreground mb-4">เลือกคอลัมน์จากไฟล์ของคุณ (Source) ให้ตรงกับคอลัมน์เป้าหมาย (Target)</p>
             <div className="p-4 border rounded-md">
               <div className="grid grid-cols-1 gap-4">
