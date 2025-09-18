@@ -92,7 +92,12 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
     
     if (docType === 'OE' || docType === 'HP') {
       baseHeaders = baseHeaders.map(h => h === 'ราคาต่อหน่วย' ? 'มูลค่าสินค้า/บริการ' : h);
+    }
+    
+    if (docType === 'HP') {
       baseHeaders = baseHeaders.map(h => h === 'อธิบาย' ? 'หมายเหตุ' : h);
+    } else if (docType === 'OE') {
+        baseHeaders = baseHeaders.map(h => h === 'อธิบาย' ? 'คำอธิบาย' : h);
     }
 
     if (docType !== 'OE' && docType !== 'HP') {
@@ -492,4 +497,5 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
   );
 }
 
+    
     
