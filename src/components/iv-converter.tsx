@@ -94,6 +94,7 @@ export default function IvConverter({ title }: { title?: string }) {
     if (isPurchase) {
       headers = headers.map(h => h === 'ราคาต่อหน่วย' ? 'มูลค่าสินค้า/บริการ' : h);
       headers = headers.map(h => h === 'อธิบาย' ? 'หมายเหตุ' : h);
+      headers = headers.map(h => h === 'INV' ? 'เลขที่บิล' : h);
       headers = headers.filter(h => h !== 'ส่วนลด');
     } else {
       headers = headers.filter(h => h !== 'รอบ' && h !== 'อธิบาย');
@@ -483,3 +484,5 @@ export default function IvConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
+    
