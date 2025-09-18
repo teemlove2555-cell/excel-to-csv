@@ -104,6 +104,7 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
         baseHeaders = baseHeaders.map(h => h === 'INV' ? 'เลขที่บิล' : h);
     } else if (docType === 'HS') {
         baseHeaders[0] = 'HS/บิลเงินสด#';
+        baseHeaders = baseHeaders.map(h => h === 'INV' ? 'อ้างอิง' : h);
     }
 
 
