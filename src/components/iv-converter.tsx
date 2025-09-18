@@ -90,10 +90,9 @@ export default function IvConverter({ title }: { title?: string }) {
         'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'VAT', 'รวมทั้งสิ้น'
     ];
     
-    headers = headers.filter(h => h !== 'ลำดับ');
-
     if (isPurchase) {
       headers = headers.map(h => h === 'ราคาต่อหน่วย' ? 'มูลค่าสินค้า/บริการ' : h);
+      headers = headers.filter(h => h !== 'ส่วนลด');
     }
 
     if (!isPurchase) {
@@ -468,6 +467,3 @@ export default function IvConverter({ title }: { title?: string }) {
     </Card>
   );
 }
-
-    
-    

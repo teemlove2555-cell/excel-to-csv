@@ -89,8 +89,6 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
       'ช่องทางชำระ 1', 'ช่องทางชำระ 2', 'ช่องทางชำระ 3', 'ช่องทางชำระ 4', 'ช่องทางชำระ 5'
     ];
     
-    baseHeaders = baseHeaders.filter(h => h !== 'ลำดับ');
-
     if (docType === 'OE' || docType === 'HP') {
       baseHeaders = baseHeaders.map(h => h === 'ราคาต่อหน่วย' ? 'มูลค่าสินค้า/บริการ' : h);
     }
@@ -100,7 +98,7 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
        baseHeaders = baseHeaders.map(h => h === 'รหัสผู้จำหน่าย' ? 'รหัสลูกค้า' : h);
     }
 
-    if (docType === 'OE') {
+    if (docType === 'OE' || docType === 'HP') {
       return baseHeaders.filter(h => h !== 'จำนวน' && h !== 'ส่วนลด');
     }
     return baseHeaders;
@@ -471,6 +469,3 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
     </Card>
   );
 }
-
-    
-    
