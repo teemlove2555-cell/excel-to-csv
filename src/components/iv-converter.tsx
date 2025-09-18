@@ -94,6 +94,8 @@ export default function IvConverter({ title }: { title?: string }) {
     if (isPurchase) {
       headers = headers.map(h => h === 'ราคาต่อหน่วย' ? 'มูลค่าสินค้า/บริการ' : h);
       headers = headers.filter(h => h !== 'ส่วนลด');
+    } else {
+      headers = headers.filter(h => h !== 'รอบ');
     }
 
     if (!isPurchase) {
