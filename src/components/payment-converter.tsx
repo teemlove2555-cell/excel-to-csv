@@ -99,7 +99,8 @@ export default function PaymentConverter({ title, docType = 'RE' }: { title?: st
       'ช่องทางชำระ 2',
       'ช่องทางชำระ 3',
       'ช่องทางชำระ 4',
-      'ช่องทางชำระ 5'
+      'ช่องทางชำระ 5',
+      'NEXT'
     ];
 
     if (docType === 'RE') {
