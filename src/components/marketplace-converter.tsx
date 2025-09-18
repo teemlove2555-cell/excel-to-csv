@@ -294,7 +294,9 @@ export default function MarketplaceConverter({ title }: { title?: string }) {
   }, [originalSheet, headerMapping, toast, TEMPLATE_HEADERS]);
   
   useEffect(() => {
-      handleProcess();
+      if (originalSheet) {
+          handleProcess();
+      }
   }, [headerMapping, originalSheet, handleProcess]);
 
   const handleSheetChange = (sheetName: string) => {
@@ -324,7 +326,7 @@ export default function MarketplaceConverter({ title }: { title?: string }) {
       let dataToSheet = processedData;
 
       if (groupRows) {
-        const dataWithBlanks = [];
+        const dataWithBlanks: any[] = [];
         const groupColumnHeader = 'หมายเลขคำสั่งซื้อ/OrderID';
         const blankRow = TEMPLATE_HEADERS.reduce((acc, header) => {
           acc[header] = '';
@@ -340,7 +342,7 @@ export default function MarketplaceConverter({ title }: { title?: string }) {
           if (nextRow) {
             const currentValue = currentRow[groupColumnHeader];
             const nextValue = nextRow[groupColumnHeader];
-            if (currentValue && nextValue && currentValue !== nextValue) {
+            if (currentValue !== nextValue) {
               dataWithBlanks.push(blankRow);
             }
           }
