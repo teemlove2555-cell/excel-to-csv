@@ -102,7 +102,10 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
         baseHeaders[0] = 'OE/เลขที่เอกสาร';
         baseHeaders = baseHeaders.map(h => h === 'อธิบาย' ? 'คำอธิบาย' : h);
         baseHeaders = baseHeaders.map(h => h === 'INV' ? 'เลขที่บิล' : h);
+    } else if (docType === 'HS') {
+        baseHeaders[0] = 'HS/บิลเงินสด#';
     }
+
 
     if (docType !== 'OE' && docType !== 'HP') {
        baseHeaders = baseHeaders.map(h => h === 'ชื่อผู้จำหน่าย/บริการ' ? 'ชื่อลูกค้า' : h);
@@ -504,4 +507,6 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
 }
     
     
+    
+
     
