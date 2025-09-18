@@ -265,7 +265,7 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
                 let value = '';
 
                 if (docType === 'HP' && templateHeader === 'รหัสสินค้า') {
-                    value = '5130-01';
+                    value = '5130-01-7';
                 } else if (docType === 'HP' && templateHeader === 'ชื่อสินค้า') {
                     value = 'ซื้อสินค้าเพื่อขาย';
                 } else if (docType !== 'OE' && templateHeader === 'รหัสสินค้า') {
@@ -475,6 +475,8 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
     </Card>
   );
 }
+
+    
 
     
 
