@@ -1,5 +1,5 @@
 
-import IvConverter from '@/components/iv-converter';
+import MarketplaceConverter from '@/components/marketplace-converter';
 
 export default function MarketplacePage() {
   return (
