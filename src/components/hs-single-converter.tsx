@@ -86,7 +86,7 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
     let baseHeaders = [
       docType, 'วันที่', 'INV', 'รหัสผู้จำหน่าย', 'ชื่อผู้จำหน่าย/บริการ', 'TAXID', 'OR',
       'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'ภาษีมูลค่าเพิ่ม', 'จำนวนเงินรวม',
-      'รหัสสินค้า Non Vat', 'สินค้า Non Vat', 'จำนวน Non Vat', 'มูลค่าสินค้า/บริการ Non Vat', 'อธิบาย',
+      'รหัสสินค้า Non Vat', 'สินค้า Non Vat', 'จำนวน Non Vat', 'มูลค่าสินค้า/บริการ Non Vat', 'อธิบาย', 'รอบ',
       'ช่องทางชำระ 1', 'ช่องทางชำระ 2', 'ช่องทางชำระ 3', 'ช่องทางชำระ 4', 'ช่องทางชำระ 5'
     ];
     
@@ -486,3 +486,5 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
     </Card>
   );
 }
+
+    
