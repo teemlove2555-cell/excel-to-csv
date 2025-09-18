@@ -105,7 +105,8 @@ export default function MarketplaceConverter({ title }: { title?: string }) {
       'สูตรตั้งรหัส',
       'ชื่อผู้รับ',
       'ที่อยู่ในการจัดส่ง',
-      'รหัสไปรษณีย์'
+      'รหัสไปรษณีย์',
+      'NEXT'
     ];
   }, []);
   
@@ -509,3 +510,5 @@ export default function MarketplaceConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
+    
