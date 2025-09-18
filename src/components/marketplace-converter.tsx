@@ -84,8 +84,26 @@ export default function MarketplaceConverter({ title }: { title?: string }) {
 
   const TEMPLATE_HEADERS: string[] = useMemo(() => {
     return [
-        'IV/เลขที่เอกสาร', 'วันที่', 'อ้างอิง', 'รหัสลูกค้า', 'ชื่อลูกค้า', 'TAXID',
-        'ช่องทางชำระเงิน', 'ยอดขาย', 'ส่วนลดร้านค้า', 'ค่าขนส่ง', 'ค่าคอมมิชชั่น', 'ยอดสุทธิ'
+      'หมายเลขคำสั่งซื้อ/OrderID',
+      'IV/เลขที่เอกสาร',
+      'วันที่ทำการสั่งซื้อ',
+      'รหัสลูกค้า',
+      'เลขอ้างอิง Parent SKU',
+      'Lasada/Tiktok/shopee',
+      'Express',
+      'ชื่อสินค้า',
+      'จำนวน',
+      'ราคาขาย',
+      'ราคาขายสุทธิ',
+      'รหัสค่าขนส่ง',
+      'จำนวนค่าขนส่ง',
+      'ค่าจัดส่งที่ชำระโดยผู้ซื้อ',
+      'พนักงานขาย',
+      'รหัสผู้รับสินค้า',
+      'สูตรตั้งรหัส',
+      'ชื่อผู้รับ',
+      'ที่อยู่ในการจัดส่ง',
+      'รหัสไปรษณีย์'
     ];
   }, []);
   
@@ -247,7 +265,7 @@ export default function MarketplaceConverter({ title }: { title?: string }) {
                     value = originalRow[sourceHeader];
                 }
                 
-                if (templateHeader === 'วันที่') {
+                if (templateHeader === 'วันที่ทำการสั่งซื้อ') {
                     newRow[templateHeader] = formatDateValue(value);
                 } else {
                     newRow[templateHeader] = value;
@@ -394,7 +412,7 @@ export default function MarketplaceConverter({ title }: { title?: string }) {
             <h3 className="text-lg font-bold mb-2">2. จับคู่คอลัมน์</h3>
             <p className="text-sm text-muted-foreground mb-4">เลือกคอลัมน์จากไฟล์ของคุณ (Source) ให้ตรงกับคอลัมน์เป้าหมาย (Target)</p>
             <div className="p-4 border rounded-md">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                   {TEMPLATE_HEADERS.map(templateHeader => {
                     const currentSourceHeader = headerMapping[templateHeader];
                     const availableHeaders = originalSheet?.headers.filter(h => 
