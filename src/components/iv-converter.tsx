@@ -98,6 +98,7 @@ export default function IvConverter({ title }: { title?: string }) {
       headers = headers.map(h => h === 'INV' ? 'เลขที่บิล' : h);
       headers = headers.filter(h => h !== 'ส่วนลด');
     } else {
+      headers[0] = 'IV/เลขที่เอกสาร';
       headers = headers.map(h => h === 'INV' ? 'อ้างอิง' : h);
       headers = headers.filter(h => h !== 'รอบ' && h !== 'อธิบาย');
     }
@@ -486,10 +487,5 @@ export default function IvConverter({ title }: { title?: string }) {
     </Card>
   );
 }
-
-    
-
-    
-
 
     
