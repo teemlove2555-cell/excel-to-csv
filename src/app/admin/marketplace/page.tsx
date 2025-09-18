@@ -1,10 +1,10 @@
 
-import ExcelConverter from '@/components/excel-converter';
+import HsSingleConverter from '@/components/hs-single-converter';
 
 export default function MarketplacePage() {
   return (
     <main className="w-full">
-      <ExcelConverter title="Shopee/Tiktok/Lazada" />
+      <HsSingleConverter title="Shopee/Tiktok/Lazada" docType="HS" />
     </main>
   );
 }
