@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from 'react';
@@ -85,12 +86,12 @@ export default function IvConverter({ title }: { title?: string }) {
 
   const TEMPLATE_HEADERS: string[] = useMemo(() => {
     let headers = [
-        'ลำดับ', isPurchase ? 'RR' : 'IV', 'วันที่', 'INV', 'รหัสลูกค้า', 'ชื่อลูกค้า', 'TAXID', 'OR',
+        isPurchase ? 'RR' : 'IV', 'วันที่', 'INV', 'รหัสผู้จำหน่าย', 'ชื่อผู้จำหน่าย/บริการ', 'TAXID', 'OR',
         'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'VAT', 'รวมทั้งสิ้น'
     ];
-    if (isPurchase) {
-      headers = headers.map(h => h === 'ชื่อลูกค้า' ? 'ชื่อผู้จำหน่าย/บริการ' : h);
-      headers = headers.map(h => h === 'รหัสลูกค้า' ? 'รหัสผู้จำหน่าย' : h);
+    if (!isPurchase) {
+      headers = headers.map(h => h === 'ชื่อผู้จำหน่าย/บริการ' ? 'ชื่อลูกค้า' : h);
+      headers = headers.map(h => h === 'รหัสผู้จำหน่าย' ? 'รหัสลูกค้า' : h);
     }
     return headers;
   }, [isPurchase]);
@@ -460,3 +461,5 @@ export default function IvConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
+    

@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from 'react';
@@ -83,14 +84,14 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
   
   const TEMPLATE_HEADERS = useMemo(() => {
     let baseHeaders = [
-      'ลำดับ', docType, 'วันที่', 'INV', 'รหัสลูกค้า', 'ชื่อลูกค้า', 'TAXID', 'OR',
+      docType, 'วันที่', 'INV', 'รหัสผู้จำหน่าย', 'ชื่อผู้จำหน่าย/บริการ', 'TAXID', 'OR',
       'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'VAT', 'รวมทั้งสิ้น',
       'ช่องทางชำระ 1', 'ช่องทางชำระ 2', 'ช่องทางชำระ 3', 'ช่องทางชำระ 4', 'ช่องทางชำระ 5'
     ];
 
-    if (docType === 'OE' || docType === 'HP') {
-      baseHeaders = baseHeaders.map(h => h === 'ชื่อลูกค้า' ? 'ชื่อผู้จำหน่าย/บริการ' : h);
-      baseHeaders = baseHeaders.map(h => h === 'รหัสลูกค้า' ? 'รหัสผู้จำหน่าย' : h);
+    if (docType !== 'OE' && docType !== 'HP') {
+       baseHeaders = baseHeaders.map(h => h === 'ชื่อผู้จำหน่าย/บริการ' ? 'ชื่อลูกค้า' : h);
+       baseHeaders = baseHeaders.map(h => h === 'รหัสผู้จำหน่าย' ? 'รหัสลูกค้า' : h);
     }
 
     if (docType === 'OE') {
@@ -464,3 +465,5 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
     </Card>
   );
 }
+
+    
