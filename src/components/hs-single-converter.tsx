@@ -245,7 +245,7 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
   };
   
   const handleMappingChange = (templateHeader: string, sourceHeader: string) => {
-    setHeaderMapping(prev => ({ ...prev, [templateHeader]: sourceHeader }));
+    setHeaderMapping(prev => ({ ...prev, [templateHeader]: sourceHeader === 'null' ? null : sourceHeader }));
   };
 
   const handleProcess = useCallback(() => {
@@ -354,6 +354,10 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
       });
     }
   };
+  
+  const usedSourceHeaders = useMemo(() => {
+    return Object.values(headerMapping).filter(h => h && h !== 'null');
+  }, [headerMapping]);
 
   return (
     <Card className="w-full max-w-6xl mx-auto shadow-2xl">
@@ -420,30 +424,37 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
             <p className="text-sm text-muted-foreground mb-4">เลือกคอลัมน์จากไฟล์ของคุณ (Source) ให้ตรงกับคอลัมน์เป้าหมาย (Target)</p>
             <div className="p-4 border rounded-md">
               <div className="grid grid-cols-1 gap-4">
-                  {TEMPLATE_HEADERS.map(templateHeader => (
-                    <div key={templateHeader} className="space-y-2">
-                      <Label htmlFor={`map-${templateHeader}`}>
-                          {templateHeader} <span className="text-muted-foreground text-xs">(Target)</span>
-                      </Label>
-                      <Select
-                          value={headerMapping[templateHeader] || ''}
-                          onValueChange={(value) => handleMappingChange(templateHeader, value)}
-                          disabled={!originalSheet}
-                      >
-                        <SelectTrigger id={`map-${templateHeader}`}>
-                          <SelectValue placeholder="เลือกคอลัมน์ต้นทาง" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="null">-- ไม่ต้องเลือก --</SelectItem>
-                          {originalSheet?.headers.map((sourceHeader, index) => (
-                            <SelectItem key={`${sourceHeader}-${index}`} value={sourceHeader}>
-                              {sourceHeader}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  ))}
+                  {TEMPLATE_HEADERS.map(templateHeader => {
+                    const currentSourceHeader = headerMapping[templateHeader];
+                    const availableHeaders = originalSheet?.headers.filter(h => 
+                        !usedSourceHeaders.includes(h) || h === currentSourceHeader
+                    ) || [];
+
+                    return (
+                        <div key={templateHeader} className="space-y-2">
+                          <Label htmlFor={`map-${templateHeader}`}>
+                              {templateHeader} <span className="text-muted-foreground text-xs">(Target)</span>
+                          </Label>
+                          <Select
+                              value={currentSourceHeader || ''}
+                              onValueChange={(value) => handleMappingChange(templateHeader, value)}
+                              disabled={!originalSheet}
+                          >
+                            <SelectTrigger id={`map-${templateHeader}`}>
+                              <SelectValue placeholder="เลือกคอลัมน์ต้นทาง" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="null">-- ไม่ต้องเลือก --</SelectItem>
+                              {availableHeaders.map((sourceHeader, index) => (
+                                <SelectItem key={`${sourceHeader}-${index}`} value={sourceHeader}>
+                                  {sourceHeader}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                    );
+                  })}
               </div>
             </div>
           </div>
@@ -475,11 +486,3 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
     </Card>
   );
 }
-
-    
-
-    
-
-    
-
-    
