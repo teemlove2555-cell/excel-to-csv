@@ -95,6 +95,7 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
     }
     
     if (docType === 'HP') {
+      baseHeaders[0] = 'HP/เลขที่ใบซื้อสด';
       baseHeaders = baseHeaders.map(h => h === 'อธิบาย' ? 'หมายเหตุ' : h);
       baseHeaders = baseHeaders.map(h => h === 'INV' ? 'เลขที่บิล' : h);
     } else if (docType === 'OE') {
