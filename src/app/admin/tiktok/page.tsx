@@ -1,10 +1,12 @@
 
-import ShopeeConverter from '@/components/shopee-converter';
+import TiktokConverter from '@/components/tiktok-converter';
 
 export default function TiktokPage() {
   return (
     <main className="w-full">
-      <ShopeeConverter title="Tiktok (ขายเชื่อ)" />
+      <TiktokConverter title="Tiktok (ขายเชื่อ)" />
     </main>
   );
 }
+
+    
