@@ -169,7 +169,13 @@ export default function ShopeeConverter({ title }: { title?: string }) {
         const validHeaders = headers.filter(h => h && !h.startsWith('__EMPTY'));
 
         setOriginalSheet({ data: jsonData, headers: validHeaders });
-        setHeaderMapping(TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {}));
+        
+        const initialMapping = TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {} as HeaderMapping);
+        if (validHeaders.length > 0) {
+            initialMapping['หมายเลขคำสั่งซื้อ/OrderID'] = validHeaders[0];
+        }
+        setHeaderMapping(initialMapping);
+
         setProcessedData(null);
         setError(null);
     } catch (err) {
@@ -509,3 +515,5 @@ export default function ShopeeConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
+    
