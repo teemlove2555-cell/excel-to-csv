@@ -92,7 +92,6 @@ export default function ShopeeConverter({ title }: { title?: string }) {
       'รหัสลูกค้า',
       'ประเภทVAT',
       'เลขอ้างอิง Parent SKU',
-      'Lasada/Tiktok/shopee',
       'Express',
       'ชื่อสินค้า',
       'จำนวน',
@@ -523,5 +522,7 @@ export default function ShopeeConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
+    
 
     
