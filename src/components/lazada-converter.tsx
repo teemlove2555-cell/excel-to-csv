@@ -94,15 +94,15 @@ export default function LazadaConverter({ title }: { title?: string }) {
       'ประเภทVAT',
       'เลขอ้างอิง Parent SKU/sellerSku',
       'Express',
-      'ชื่อสินค้า',
+      'ชื่อสินค้า /itemName',
       'จำนวน',
-      'ราคาขาย',
-      'ส่วนลด',
-      'ราคาขายสุทธิ',
+      'ราคาขาย/unitPrice',
+      'ส่วนลด/sellerDiscountTotal',
+      'ราคาขายสุทธิ/paidPrice',
       'รหัสค่าขนส่ง',
       'ค่าขนส่ง',
       'จำนวนค่าขนส่ง',
-      'ค่าจัดส่งที่ชำระโดยผู้ซื้อ',
+      'ค่าจัดส่ง/shippingFee',
       'ส่วนลดท้ายบิล',
       'NEXT'
     ];
@@ -173,14 +173,14 @@ export default function LazadaConverter({ title }: { title?: string }) {
         
         const initialMapping = TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {} as HeaderMapping);
         if (validHeaders.length > 0) {
-            initialMapping['หมายเลขคำสั่งซื้อ/orderItemId'] = validHeaders[0] || null; // Column A
-            initialMapping['วันที่ทำการสั่งซื้อ'] = validHeaders[8] || null; // Column I
-            initialMapping['เลขอ้างอิง Parent SKU/sellerSku'] = validHeaders[5] || null; // Column F
-            initialMapping['ชื่อสินค้า'] = validHeaders[51] || null; // Column AZ
-            initialMapping['ราคาขาย'] = validHeaders[47] || null; // Column AV
-            initialMapping['ส่วนลด'] = validHeaders[49] || null; // Column AX
-            initialMapping['ราคาขายสุทธิ'] = validHeaders[46] || null; // Column AU
-            initialMapping['ค่าจัดส่งที่ชำระโดยผู้ซื้อ'] = validHeaders[49] || null; // Column AX
+            initialMapping['หมายเลขคำสั่งซื้อ/orderItemId'] = validHeaders[0] || null;
+            initialMapping['วันที่ทำการสั่งซื้อ'] = validHeaders[8] || null;
+            initialMapping['เลขอ้างอิง Parent SKU/sellerSku'] = validHeaders[5] || null;
+            initialMapping['ชื่อสินค้า /itemName'] = validHeaders[51] || null;
+            initialMapping['ราคาขาย/unitPrice'] = validHeaders[47] || null;
+            initialMapping['ส่วนลด/sellerDiscountTotal'] = validHeaders[49] || null;
+            initialMapping['ราคาขายสุทธิ/paidPrice'] = validHeaders[46] || null;
+            initialMapping['ค่าจัดส่ง/shippingFee'] = validHeaders[49] || null;
         }
         setHeaderMapping(initialMapping);
 
