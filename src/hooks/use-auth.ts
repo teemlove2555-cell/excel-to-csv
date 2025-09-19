@@ -10,6 +10,9 @@ interface User {
 }
 
 function getCookie(name: string): string | undefined {
+  if (typeof document === 'undefined') {
+    return undefined;
+  }
   const value = `; ${document.cookie}`;
   const parts = value.split(`; ${name}=`);
   if (parts.length === 2) {
@@ -19,9 +22,9 @@ function getCookie(name: string): string | undefined {
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // This code runs only on the client side
     const sessionCookie = getCookie('session');
     if (sessionCookie) {
       try {
@@ -32,7 +35,8 @@ export function useAuth() {
         setUser(null);
       }
     }
+    setIsLoading(false);
   }, []);
 
-  return { user };
+  return { user, isLoading };
 }

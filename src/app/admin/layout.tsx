@@ -1,3 +1,4 @@
+
 'use client';
 import {
   SidebarProvider,
@@ -10,6 +11,7 @@ import {
   SidebarFooter,
   SidebarTrigger,
   SidebarInset,
+  SidebarMenuSkeleton,
 } from '@/components/ui/sidebar';
 import { FileSpreadsheet, Home, LogOut, ShoppingCart, Users } from 'lucide-react';
 import Link from 'next/link';
@@ -46,7 +48,7 @@ export default function AdminLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   
   const menuItems = allMenuItems.filter(item => user?.role && item.roles.includes(user.role));
 
@@ -56,6 +58,35 @@ export default function AdminLayout({
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/login');
   };
+  
+  if (isLoading) {
+    return (
+        <SidebarProvider>
+            <Sidebar>
+                <SidebarHeader>
+                     <div className="flex items-center gap-2">
+                        <FileSpreadsheet className="w-6 h-6 text-primary" />
+                        <h1 className="text-lg font-semibold">Excel Tool</h1>
+                    </div>
+                </SidebarHeader>
+                <SidebarContent>
+                    <div className="flex flex-col gap-2 p-2">
+                        <SidebarMenuSkeleton showIcon />
+                        <SidebarMenuSkeleton showIcon />
+                        <SidebarMenuSkeleton showIcon />
+                    </div>
+                </SidebarContent>
+            </Sidebar>
+             <SidebarInset>
+              <div className="p-4 flex items-center gap-2 border-b">
+                <SidebarTrigger />
+                <h2 className="text-xl font-semibold">Loading...</h2>
+              </div>
+              <div className="p-4">{children}</div>
+            </SidebarInset>
+        </SidebarProvider>
+    )
+  }
 
   return (
       <SidebarProvider>
