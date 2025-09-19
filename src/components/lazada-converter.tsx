@@ -92,7 +92,7 @@ export default function LazadaConverter({ title }: { title?: string }) {
       'วันที่ทำการสั่งซื้อ',
       'รหัสลูกค้า',
       'ประเภทVAT',
-      'เลขอ้างอิง Parent SKU',
+      'เลขอ้างอิง Parent SKU/sellerSku',
       'Express',
       'ชื่อสินค้า',
       'จำนวน',
@@ -175,7 +175,7 @@ export default function LazadaConverter({ title }: { title?: string }) {
         if (validHeaders.length > 0) {
             initialMapping['หมายเลขคำสั่งซื้อ/orderItemId'] = validHeaders[0] || null; // Column A
             initialMapping['วันที่ทำการสั่งซื้อ'] = validHeaders[8] || null; // Column I
-            initialMapping['เลขอ้างอิง Parent SKU'] = validHeaders[5] || null; // Column F
+            initialMapping['เลขอ้างอิง Parent SKU/sellerSku'] = validHeaders[5] || null; // Column F
             initialMapping['ชื่อสินค้า'] = validHeaders[51] || null; // Column AZ
             initialMapping['ราคาขาย'] = validHeaders[47] || null; // Column AV
             initialMapping['ส่วนลด'] = validHeaders[49] || null; // Column AX
