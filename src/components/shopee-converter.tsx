@@ -282,6 +282,8 @@ export default function ShopeeConverter({ title }: { title?: string }) {
                     value = 1;
                 } else if (templateHeader === 'รหัสค่าขนส่ง') {
                     value = '4200-09';
+                } else if (templateHeader === 'ค่าขนส่ง') {
+                    value = 'ค่าขนส่ง';
                 } else if (templateHeader === 'จำนวนค่าขนส่ง') {
                     value = 1;
                 } else if (sourceHeader && originalRow[sourceHeader] !== undefined) {
@@ -531,7 +533,3 @@ export default function ShopeeConverter({ title }: { title?: string }) {
     </Card>
   );
 }
-
-    
-
-    
