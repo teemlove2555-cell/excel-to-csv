@@ -12,9 +12,9 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { FileSpreadsheet, Home, ShoppingCart } from 'lucide-react';
+import { FileSpreadsheet, Home, LogOut, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 
 const menuItems = [
@@ -44,7 +44,13 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const currentPage = menuItems.find(item => item.href === pathname)?.label || 'Dashboard';
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    router.push('/login');
+  };
 
   return (
       <SidebarProvider>
@@ -71,7 +77,16 @@ export default function AdminLayout({
               ))}
             </SidebarMenu>
           </SidebarContent>
-          <SidebarFooter />
+          <SidebarFooter>
+             <SidebarMenu>
+                <SidebarMenuItem>
+                    <SidebarMenuButton onClick={handleLogout}>
+                        <LogOut />
+                        ออกจากระบบ
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+             </SidebarMenu>
+          </SidebarFooter>
         </Sidebar>
         <SidebarInset>
           <div className="p-4 flex items-center gap-2 border-b">
