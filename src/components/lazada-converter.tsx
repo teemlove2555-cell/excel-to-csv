@@ -283,6 +283,8 @@ export default function LazadaConverter({ title }: { title?: string }) {
                     value = 'ค่าขนส่ง';
                 } else if (templateHeader === 'จำนวนค่าขนส่ง') {
                     value = 1;
+                } else if (templateHeader === 'จำนวน') {
+                    value = 1;
                 } else if (sourceHeader && originalRow[sourceHeader] !== undefined) {
                     value = originalRow[sourceHeader];
                 }
