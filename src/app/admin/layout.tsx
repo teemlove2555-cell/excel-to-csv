@@ -1,4 +1,3 @@
-
 'use client';
 import {
   SidebarProvider,
@@ -12,7 +11,7 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { FileSpreadsheet, Home, LogOut, ShoppingCart } from 'lucide-react';
+import { FileSpreadsheet, Home, LogOut, ShoppingCart, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 
@@ -36,6 +35,7 @@ const menuItems = [
   { href: '/admin/shopee', label: 'Shopee', icon: ShoppingCart },
   { href: '/admin/tiktok', label: 'Tiktok', icon: ShoppingCart },
   { href: '/admin/lazada', label: 'Lazada', icon: ShoppingCart },
+  { href: '/admin/manage-users', label: 'จัดการผู้ใช้งาน', icon: Users },
 ];
 
 export default function AdminLayout({

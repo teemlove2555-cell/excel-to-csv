@@ -1,8 +1,8 @@
-
 'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -85,9 +85,11 @@ export default function LoginPage() {
             <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? 'Logging in...' : 'Login'}
             </Button>
-            <Button variant="outline" className="w-full" disabled={isLoading}>
-                จัดการระบบ login
-            </Button>
+            <Link href="/admin/manage-users" passHref className="w-full">
+                <Button variant="outline" className="w-full" disabled={isLoading}>
+                    จัดการระบบ login
+                </Button>
+            </Link>
           </CardFooter>
         </form>
       </Card>
