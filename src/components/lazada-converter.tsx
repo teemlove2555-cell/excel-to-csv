@@ -40,7 +40,8 @@ const formatDateValue = (value: any): string => {
             const commonFormats = [
                 'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd HH:mm', 'yyyy-MM-dd',
                 'MM/dd/yyyy HH:mm:ss', 'MM/dd/yyyy', 'M/d/yy',
-                'dd/MM/yyyy', 'dd-MM-yyyy', 'd/M/yyyy'
+                'dd/MM/yyyy', 'dd-MM-yyyy', 'd/M/yyyy',
+                'dd MMM yyyy'
             ];
             for (const fmt of commonFormats) {
                 const parsed = parse(value, fmt, new Date());
@@ -532,3 +533,5 @@ export default function LazadaConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
+    
