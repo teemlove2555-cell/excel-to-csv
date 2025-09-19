@@ -275,7 +275,15 @@ export default function ShopeeConverter({ title }: { title?: string }) {
                 const sourceHeader = headerMapping[templateHeader];
                 let value = '';
 
-                if (sourceHeader && originalRow[sourceHeader] !== undefined) {
+                if (templateHeader === 'รหัสลูกค้า') {
+                    value = '019581';
+                } else if (templateHeader === 'ประเภทVAT') {
+                    value = 1;
+                } else if (templateHeader === 'รหัสค่าขนส่ง') {
+                    value = '4200-09';
+                } else if (templateHeader === 'จำนวนค่าขนส่ง') {
+                    value = 1;
+                } else if (sourceHeader && originalRow[sourceHeader] !== undefined) {
                     value = originalRow[sourceHeader];
                 }
                 
