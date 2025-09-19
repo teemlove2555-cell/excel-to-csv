@@ -172,7 +172,15 @@ export default function ShopeeConverter({ title }: { title?: string }) {
         
         const initialMapping = TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {} as HeaderMapping);
         if (validHeaders.length > 0) {
-            initialMapping['หมายเลขคำสั่งซื้อ/OrderID'] = validHeaders[0];
+            initialMapping['หมายเลขคำสั่งซื้อ/OrderID'] = validHeaders[0] || null; // Column A
+            initialMapping['วันที่ทำการสั่งซื้อ'] = validHeaders[5] || null; // Column F
+            initialMapping['เลขอ้างอิง Parent SKU'] = validHeaders[16] || null; // Column Q
+            initialMapping['ชื่อสินค้า'] = validHeaders[17] || null; // Column R
+            initialMapping['ราคาขาย'] = validHeaders[21] || null; // Column V
+            initialMapping['จำนวน'] = validHeaders[22] || null; // Column W
+            initialMapping['ราคาขายสุทธิ'] = validHeaders[24] || null; // Column Y
+            initialMapping['ส่วนลด'] = validHeaders[25] || null; // Column Z
+            initialMapping['ค่าจัดส่งที่ชำระโดยผู้ซื้อ'] = validHeaders[40] || null; // Column AO
         }
         setHeaderMapping(initialMapping);
 
