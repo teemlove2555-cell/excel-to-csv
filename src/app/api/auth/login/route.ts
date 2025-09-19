@@ -8,7 +8,7 @@ const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'default-s
 // For now, we'll use a hardcoded user.
 // In a real application, you would fetch this from a database.
 const USERS = [
-    { email: 'admin@example.com', password: 'password' },
+    { email: 'admin@admin.com', password: 'admin1234' },
     { email: 'user@example.com', password: 'password123' },
 ];
 
