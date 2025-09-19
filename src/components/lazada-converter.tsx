@@ -275,9 +275,7 @@ export default function LazadaConverter({ title }: { title?: string }) {
                 const sourceHeader = headerMapping[templateHeader];
                 let value = '';
 
-                if (templateHeader === 'รหัสลูกค้า') {
-                    value = '019581';
-                } else if (templateHeader === 'ประเภทVAT') {
+                if (templateHeader === 'ประเภทVAT') {
                     value = 1;
                 } else if (templateHeader === 'รหัสค่าขนส่ง') {
                     value = '4200-09';
