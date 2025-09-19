@@ -178,7 +178,7 @@ export default function LazadaConverter({ title }: { title?: string }) {
             initialMapping['เลขอ้างอิง Parent SKU/sellerSku'] = validHeaders[5] || null;
             initialMapping['ชื่อสินค้า /itemName'] = validHeaders[51] || null;
             initialMapping['ราคาขาย/unitPrice'] = validHeaders[47] || null;
-            initialMapping['ส่วนลด/sellerDiscountTotal'] = validHeaders[49] || null;
+            initialMapping['ส่วนลด/sellerDiscountTotal'] = validHeaders[48] || null;
             initialMapping['ราคาขายสุทธิ/paidPrice'] = validHeaders[46] || null;
             initialMapping['ค่าจัดส่ง/shippingFee'] = validHeaders[49] || null;
         }
@@ -533,5 +533,3 @@ export default function LazadaConverter({ title }: { title?: string }) {
     </Card>
   );
 }
-
-    
