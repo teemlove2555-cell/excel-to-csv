@@ -1,10 +1,10 @@
 
-import MarketplaceConverter from '@/components/marketplace-converter';
+import ShopeeConverter from '@/components/shopee-converter';
 
 export default function ShopeePage() {
   return (
     <main className="w-full">
-      <MarketplaceConverter title="Shopee (ขายเชื่อ)" />
+      <ShopeeConverter title="Shopee (ขายเชื่อ)" />
     </main>
   );
 }
