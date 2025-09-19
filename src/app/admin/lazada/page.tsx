@@ -1,10 +1,10 @@
 
-import ShopeeConverter from '@/components/shopee-converter';
+import LazadaConverter from '@/components/lazada-converter';
 
 export default function LazadaPage() {
   return (
     <main className="w-full">
-      <ShopeeConverter title="Lazada (ขายเชื่อ)" />
+      <LazadaConverter title="Lazada (ขายเชื่อ)" />
     </main>
   );
 }
