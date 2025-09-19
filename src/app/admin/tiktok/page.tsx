@@ -1,10 +1,10 @@
 
 import MarketplaceConverter from '@/components/marketplace-converter';
 
-export default function MarketplacePage() {
+export default function TiktokPage() {
   return (
     <main className="w-full">
-      <MarketplaceConverter title="Shopee/Tiktok/Lazada (ขายเชื่อ)" />
+      <MarketplaceConverter title="Tiktok (ขายเชื่อ)" />
     </main>
   );
 }
