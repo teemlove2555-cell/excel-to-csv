@@ -87,7 +87,7 @@ export default function LazadaConverter({ title }: { title?: string }) {
 
   const TEMPLATE_HEADERS: string[] = useMemo(() => {
     return [
-      'หมายเลขคำสั่งซื้อ/OrderID',
+      'หมายเลขคำสั่งซื้อ/orderItemId',
       'IV/เลขที่เอกสาร',
       'วันที่ทำการสั่งซื้อ',
       'รหัสลูกค้า',
@@ -173,7 +173,7 @@ export default function LazadaConverter({ title }: { title?: string }) {
         
         const initialMapping = TEMPLATE_HEADERS.reduce((acc, h) => ({ ...acc, [h]: null }), {} as HeaderMapping);
         if (validHeaders.length > 0) {
-            initialMapping['หมายเลขคำสั่งซื้อ/OrderID'] = validHeaders[0] || null; // Column A
+            initialMapping['หมายเลขคำสั่งซื้อ/orderItemId'] = validHeaders[0] || null; // Column A
             initialMapping['วันที่ทำการสั่งซื้อ'] = validHeaders[8] || null; // Column I
             initialMapping['เลขอ้างอิง Parent SKU'] = validHeaders[5] || null; // Column F
             initialMapping['ชื่อสินค้า'] = validHeaders[51] || null; // Column AZ
@@ -348,7 +348,7 @@ export default function LazadaConverter({ title }: { title?: string }) {
 
       if (groupRows) {
         const dataWithBlanks: any[] = [];
-        const groupColumnHeader = 'หมายเลขคำสั่งซื้อ/OrderID';
+        const groupColumnHeader = 'หมายเลขคำสั่งซื้อ/orderItemId';
         const blankRow = TEMPLATE_HEADERS.reduce((acc, header) => {
           acc[header] = '';
           return acc;
