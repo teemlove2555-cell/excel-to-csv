@@ -81,9 +81,12 @@ export default function LoginPage() {
               />
             </div>
           </CardContent>
-          <CardFooter>
+          <CardFooter className="flex flex-col gap-2">
             <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? 'Logging in...' : 'Login'}
+            </Button>
+            <Button variant="outline" className="w-full" disabled={isLoading}>
+                จัดการระบบ login
             </Button>
           </CardFooter>
         </form>
