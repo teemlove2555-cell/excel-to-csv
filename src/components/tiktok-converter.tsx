@@ -5,7 +5,7 @@ import * as React from 'react';
 import { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import * as xlsx from 'xlsx';
 import { useToast } from "@/hooks/use-toast";
-import { format, parseISO, isValid, parse } from 'date-fns';
+import { format, parseISO, isValid, parse, addDays } from 'date-fns';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,15 +33,18 @@ const formatDateValue = (value: any): string => {
             date = value;
         }
     } else if (typeof value === 'string') {
-        const isoAttempt = parseISO(value);
-        if (isValid(isoAttempt)) {
-            date = isoAttempt;
+        // Attempt to parse common string date formats
+        const commonFormats = [
+            'dd/MM/yyyy HH:mm:ss', 'dd/MM/yyyy HH:mm', 'dd/MM/yyyy',
+            'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd HH:mm', 'yyyy-MM-dd',
+            'MM/dd/yyyy HH:mm:ss', 'MM/dd/yyyy', 'M/d/yy',
+            'dd-MM-yyyy', 'd/M/yyyy'
+        ];
+        
+        let parsedDate = parseISO(value); // Try ISO format first
+        if (isValid(parsedDate)) {
+            date = parsedDate;
         } else {
-            const commonFormats = [
-                'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd HH:mm', 'yyyy-MM-dd',
-                'MM/dd/yyyy HH:mm:ss', 'MM/dd/yyyy', 'M/d/yy',
-                'dd/MM/yyyy', 'dd-MM-yyyy', 'd/M/yyyy'
-            ];
             for (const fmt of commonFormats) {
                 const parsed = parse(value, fmt, new Date());
                 if (isValid(parsed)) {
@@ -50,11 +53,16 @@ const formatDateValue = (value: any): string => {
                 }
             }
         }
+
     } else if (typeof value === 'number' && value > 0) {
-        // Excel serial date number
-        const excelEpoch = new Date(Date.UTC(1899, 11, 30));
-        const jsDate = new Date(excelEpoch.getTime() + value * 86400000);
-        if (isValid(jsDate)) {
+        // Handle Excel serial date number
+        // Excel's epoch starts on 1899-12-30 (or 1900-01-01 depending on system, but 1899-12-30 is safer)
+        // and it has a bug where it considers 1900 a leap year.
+        const excelEpoch = new Date('1899-12-30T00:00:00Z');
+        // We need to add the number of days to the epoch.
+        // The subtraction of 1 is to account for Excel's leap year bug.
+        const jsDate = addDays(excelEpoch, value - (value > 59 ? 1 : 0));
+         if (isValid(jsDate)) {
              date = jsDate;
         }
     }
@@ -63,9 +71,11 @@ const formatDateValue = (value: any): string => {
         return format(date, 'dd/MM/yy');
     }
 
+    // Fallback for values that couldn't be parsed as dates
     const stringValue = String(value);
     const timePartIndex = stringValue.search(/\s\d{1,2}:\d{2}/);
     if (timePartIndex > -1) {
+        // If it looks like a date with time, just return the date part
         return stringValue.substring(0, timePartIndex);
     }
     
@@ -156,7 +166,7 @@ export default function TiktokConverter({ title }: { title?: string }) {
         }
         const worksheet = wb.Sheets[sheetName];
         
-        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { defval: '' });
+        const jsonData: any[] = xlsx.utils.sheet_to_json(worksheet, { defval: '', cellDates: true, raw: false });
 
         if (jsonData.length === 0) {
             setOriginalSheet({ data: [], headers: [] });
@@ -221,7 +231,7 @@ export default function TiktokConverter({ title }: { title?: string }) {
     reader.onload = (e) => {
       try {
         const data = new Uint8Array(e.target?.result as ArrayBuffer);
-        const wb = xlsx.read(data, { type: 'array'});
+        const wb = xlsx.read(data, { type: 'array', cellDates: true});
         setWorkbook(wb);
         setSheetNames(wb.SheetNames);
         if (wb.SheetNames.length > 0) {
@@ -530,5 +540,6 @@ export default function TiktokConverter({ title }: { title?: string }) {
     </Card>
   );
 }
+
 
     
