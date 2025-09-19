@@ -32,6 +32,7 @@ const menuItems = [
   { href: '/admin/oest', label: 'OEST ค่าใช้จ่ายหลายรายการ', icon: FileSpreadsheet },
   { href: '/admin/re', label: 'RE รับชำระหนี้', icon: FileSpreadsheet },
   { href: '/admin/ps', label: 'PS จ่ายชำระหนี้', icon: FileSpreadsheet },
+  { href: '/admin/marketplace', label: 'Shopee/Tiktok/Lazada', icon: ShoppingCart },
   { href: '/admin/shopee', label: 'Shopee', icon: ShoppingCart },
   { href: '/admin/tiktok', label: 'Tiktok', icon: ShoppingCart },
   { href: '/admin/lazada', label: 'Lazada', icon: ShoppingCart },
