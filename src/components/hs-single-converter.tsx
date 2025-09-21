@@ -117,10 +117,6 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
       return baseHeaders.filter(h => h !== 'จำนวน' && h !== 'ส่วนลด' && h !== 'รอบ');
     }
     
-    if (docType === 'HP') {
-      return baseHeaders.filter(h => h !== 'ส่วนลด');
-    }
-
     if (docType === 'HS') {
       return baseHeaders.filter(h => h !== 'รอบ');
     }
@@ -508,6 +504,8 @@ export default function HsSingleConverter({ title, docType = 'HS' }: { title?: s
 }
     
     
+    
+
     
 
     
