@@ -97,7 +97,7 @@ export default function IvConverter({ title }: { title?: string }) {
       headers = headers.map(h => h === 'อธิบาย' ? 'หมายเหตุ' : h);
       headers = headers.map(h => h === 'INV' ? 'เลขที่บิล' : h);
       headers = headers.map(h => h === 'จำนวนเงินรวม' ? 'ยอดเงินสุทธิ' : h);
-      headers = headers.filter(h => h !== 'ส่วนลด' && h !== 'หมายเหตุ' && h !== 'รอบ' && h !== 'รหัสสินค้า' && h !== 'ชื่อสินค้า');
+      headers = headers.filter(h => h !== 'หมายเหตุ' && h !== 'รอบ' && h !== 'รหัสสินค้า' && h !== 'ชื่อสินค้า');
     } else {
       headers[0] = 'IV/เลขที่เอกสาร';
       headers = headers.map(h => h === 'INV' ? 'อ้างอิง' : h);
@@ -348,7 +348,7 @@ export default function IvConverter({ title }: { title?: string }) {
       if (isPurchase) {
         finalHeaders = [
           'RR/เลขที่ใบรับสินค้า', 'วันที่', 'เลขที่บิล', 'รหัสผู้จำหน่าย', 'ชื่อผู้จำหน่าย/บริการ', 'TAXID', 'OR',
-          'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ภาษีมูลค่าเพิ่ม', 'ยอดเงินสุทธิ',
+          'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ภาษีมูลค่าเพิ่ม', 'ยอดเงินสุทธิ', 'ส่วนลด',
           'รหัสสินค้า Non Vat', 'สินค้า Non Vat', 'จำนวน Non Vat', 'มูลค่าสินค้า/บริการ Non Vat'
         ];
       } else {
@@ -520,6 +520,8 @@ export default function IvConverter({ title }: { title?: string }) {
 }
 
     
+    
+
     
 
     
