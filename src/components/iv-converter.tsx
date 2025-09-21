@@ -102,7 +102,7 @@ export default function IvConverter({ title }: { title?: string }) {
       headers[0] = 'IV/เลขที่เอกสาร';
       headers = headers.map(h => h === 'INV' ? 'อ้างอิง' : h);
       headers = headers.map(h => h === 'จำนวนเงินรวม' ? 'ยอดเงินสุทธิ' : h);
-      headers = headers.filter(h => h !== 'รอบ' && h !== 'อธิบาย' && h !== 'รหัสสินค้า' && h !== 'ชื่อสินค้า' && h !== 'จำนวน' && h !== 'ราคาต่อหน่วย' && h !== 'ส่วนลด');
+      headers = headers.filter(h => h !== 'รอบ' && h !== 'อธิบาย');
     }
 
     if (!isPurchase) {
@@ -325,8 +325,12 @@ export default function IvConverter({ title }: { title?: string }) {
 
   const processedPreviewContent = useMemo(() => {
     if (!processedData) return '';
-    return generatePreviewHtml(processedData, TEMPLATE_HEADERS);
-  }, [processedData, TEMPLATE_HEADERS]);
+    const finalHeaders = [
+      ...TEMPLATE_HEADERS,
+      ...(isPurchase ? [] : ['รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด'])
+    ].filter((v, i, a) => a.indexOf(v) === i);
+    return generatePreviewHtml(processedData, finalHeaders);
+  }, [processedData, TEMPLATE_HEADERS, isPurchase]);
 
   const handleDownload = () => {
     if (!processedData || processedData.length === 0) {
@@ -516,4 +520,6 @@ export default function IvConverter({ title }: { title?: string }) {
 }
 
     
+    
+
     
