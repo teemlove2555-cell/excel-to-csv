@@ -85,31 +85,19 @@ export default function IvConverter({ title }: { title?: string }) {
   const isPurchase = useMemo(() => title?.includes('ซื้อเชื่อ'), [title]);
 
   const TEMPLATE_HEADERS: string[] = useMemo(() => {
-    let headers = [
-        isPurchase ? 'RR' : 'IV', 'วันที่', 'INV', 'รหัสผู้จำหน่าย', 'ชื่อผู้จำหน่าย/บริการ', 'TAXID', 'OR',
-        'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'ภาษีมูลค่าเพิ่ม', 'จำนวนเงินรวม',
-        'รหัสสินค้า Non Vat', 'สินค้า Non Vat', 'จำนวน Non Vat', 'มูลค่าสินค้า/บริการ Non Vat', 'อธิบาย', 'รอบ'
-    ];
-    
     if (isPurchase) {
-      headers[0] = 'RR/เลขที่ใบรับสินค้า';
-      headers = headers.map(h => h === 'ราคาต่อหน่วย' ? 'มูลค่าสินค้า/บริการ' : h);
-      headers = headers.map(h => h === 'อธิบาย' ? 'หมายเหตุ' : h);
-      headers = headers.map(h => h === 'INV' ? 'เลขที่บิล' : h);
-      headers = headers.map(h => h === 'จำนวนเงินรวม' ? 'ยอดเงินสุทธิ' : h);
-      headers = headers.filter(h => h !== 'หมายเหตุ' && h !== 'รอบ' && h !== 'รหัสสินค้า' && h !== 'ชื่อสินค้า');
-    } else {
-      headers[0] = 'IV/เลขที่เอกสาร';
-      headers = headers.map(h => h === 'INV' ? 'อ้างอิง' : h);
-      headers = headers.map(h => h === 'จำนวนเงินรวม' ? 'ยอดเงินสุทธิ' : h);
-      headers = headers.filter(h => h !== 'รอบ' && h !== 'อธิบาย');
+      return [
+        'RR/เลขที่ใบรับสินค้า', 'วันที่', 'เลขที่บิล', 'รหัสผู้จำหน่าย', 'ชื่อผู้จำหน่าย/บริการ', 'TAXID', 'OR',
+        'มูลค่าสินค้า/บริการ', 'ส่วนลด', 'ภาษีมูลค่าเพิ่ม', 'ยอดเงินสุทธิ',
+        'รหัสสินค้า Non Vat', 'สินค้า Non Vat', 'จำนวน Non Vat', 'มูลค่าสินค้า/บริการ Non Vat'
+      ];
+    } else { // IV - ขายเชื่อ
+      return [
+        'IV/เลขที่เอกสาร', 'วันที่', 'อ้างอิง', 'รหัสลูกค้า', 'ชื่อลูกค้า', 'TAXID', 'OR',
+        'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'ภาษีมูลค่าเพิ่ม', 'ยอดเงินสุทธิ',
+        'รหัสสินค้า Non Vat', 'สินค้า Non Vat', 'จำนวน Non Vat', 'มูลค่าสินค้า/บริการ Non Vat'
+      ];
     }
-
-    if (!isPurchase) {
-      headers = headers.map(h => h === 'ชื่อผู้จำหน่าย/บริการ' ? 'ชื่อลูกค้า' : h);
-      headers = headers.map(h => h === 'รหัสผู้จำหน่าย' ? 'รหัสลูกค้า' : h);
-    }
-    return headers;
   }, [isPurchase]);
   
   const [headerMapping, setHeaderMapping] = useState<HeaderMapping>(
@@ -261,17 +249,6 @@ export default function IvConverter({ title }: { title?: string }) {
     try {
         const mappedData = originalSheet.data.map(originalRow => {
             const newRow: Record<string, any> = {};
-            // Manually add hardcoded values that are no longer in TEMPLATE_HEADERS
-            if (isPurchase) {
-              newRow['รหัสสินค้า'] = '5130-01-7';
-              newRow['ชื่อสินค้า'] = 'ซื้อสินค้าเพื่อขาย';
-            } else {
-              newRow['รหัสสินค้า'] = '4100-01';
-              newRow['ชื่อสินค้า'] = 'รายได้จากการขายสินค้า';
-              newRow['จำนวน'] = 1;
-              newRow['ราคาต่อหน่วย'] = ''; // Or some other default
-              newRow['ส่วนลด'] = ''; // Or some other default
-            }
 
             for (const templateHeader of TEMPLATE_HEADERS) {
                 const sourceHeader = headerMapping[templateHeader];
@@ -288,9 +265,13 @@ export default function IvConverter({ title }: { title?: string }) {
                 }
             }
             
-            // Re-add keys that were filtered out from TEMPLATE_HEADERS but are needed in the final sheet
+            // Add hardcoded values separately after mapping
             if (isPurchase) {
-                if (!newRow.hasOwnProperty('จำนวน')) newRow['จำนวน'] = 1;
+              newRow['รหัสสินค้า'] = '5130-01-7';
+              newRow['ชื่อสินค้า'] = 'ซื้อสินค้าเพื่อขาย';
+              newRow['จำนวน'] = 1;
+            } else {
+              // No hardcoded values for 'ขายเชื่อ' by default unless specified
             }
 
             return newRow;
@@ -325,12 +306,10 @@ export default function IvConverter({ title }: { title?: string }) {
 
   const processedPreviewContent = useMemo(() => {
     if (!processedData) return '';
-    const finalHeaders = [
-      ...TEMPLATE_HEADERS,
-      ...(isPurchase ? [] : ['รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด'])
-    ].filter((v, i, a) => a.indexOf(v) === i);
+    // For preview, we show all relevant headers
+    const finalHeaders = Object.keys(processedData[0] || {});
     return generatePreviewHtml(processedData, finalHeaders);
-  }, [processedData, TEMPLATE_HEADERS, isPurchase]);
+  }, [processedData]);
 
   const handleDownload = () => {
     if (!processedData || processedData.length === 0) {
@@ -343,15 +322,15 @@ export default function IvConverter({ title }: { title?: string }) {
     }
 
     try {
-      // Define the full set of headers for the output file, including the ones not in the mapping UI
+      // Define the full set of headers for the output file
       let finalHeaders;
       if (isPurchase) {
         finalHeaders = [
           'RR/เลขที่ใบรับสินค้า', 'วันที่', 'เลขที่บิล', 'รหัสผู้จำหน่าย', 'ชื่อผู้จำหน่าย/บริการ', 'TAXID', 'OR',
-          'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ภาษีมูลค่าเพิ่ม', 'ยอดเงินสุทธิ', 'ส่วนลด',
+          'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'มูลค่าสินค้า/บริการ', 'ส่วนลด', 'ภาษีมูลค่าเพิ่ม', 'ยอดเงินสุทธิ',
           'รหัสสินค้า Non Vat', 'สินค้า Non Vat', 'จำนวน Non Vat', 'มูลค่าสินค้า/บริการ Non Vat'
         ];
-      } else {
+      } else { // IV - ขายเชื่อ
         finalHeaders = [
           'IV/เลขที่เอกสาร', 'วันที่', 'อ้างอิง', 'รหัสลูกค้า', 'ชื่อลูกค้า', 'TAXID', 'OR',
           'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'ราคาต่อหน่วย', 'ส่วนลด', 'ภาษีมูลค่าเพิ่ม', 'ยอดเงินสุทธิ',
@@ -369,14 +348,13 @@ export default function IvConverter({ title }: { title?: string }) {
 
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
-      const fileName = file ? file.name.replace(/\.(xlsx|xls|csv)$/, '_iv_mapped.xlsx') : 'iv_mapped.xlsx';
+      const fileName = file ? file.name.replace(/\.(xlsx|xls|csv)$/, `_${isPurchase ? 'rr' : 'iv'}_mapped.xlsx`) : `${isPurchase ? 'rr' : 'iv'}_mapped.xlsx`;
       link.setAttribute('href', url);
       link.setAttribute('download', fileName);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-    } catch (err)
- {
+    } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred during Excel file generation.';
       toast({
         variant: 'destructive',
@@ -518,10 +496,3 @@ export default function IvConverter({ title }: { title?: string }) {
     </Card>
   );
 }
-
-    
-    
-
-    
-
-    
