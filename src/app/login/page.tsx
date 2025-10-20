@@ -16,13 +16,14 @@ import { useUser } from '@/firebase/provider';
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isFormLoading, setFormIsLoading] = useState(false);
   const auth = useAuth();
   const { toast } = useToast();
   const router = useRouter();
   const { user, isUserLoading } = useUser();
 
   useEffect(() => {
+    // If the user is already logged in and not loading, redirect to admin.
     if (!isUserLoading && user) {
       router.push('/admin');
     }
@@ -30,14 +31,14 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
+    setFormIsLoading(true);
     try {
       await signInWithEmailAndPassword(auth, email, password);
       toast({
         title: 'Login Successful',
         description: 'Redirecting to the dashboard...',
       });
-      router.push('/admin');
+      // The useEffect will handle the redirect.
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -45,19 +46,19 @@ export default function LoginPage() {
         description: error.message,
       });
     } finally {
-      setIsLoading(false);
+      setFormIsLoading(false);
     }
   };
   
   const handleGuestLogin = async () => {
-    setIsLoading(true);
+    setFormIsLoading(true);
     try {
       await signInWithEmailAndPassword(auth, 'guest@example.com', 'guest123');
       toast({
         title: 'Login Successful',
         description: 'You are logged in as a guest.',
       });
-      router.push('/admin');
+       // The useEffect will handle the redirect.
     } catch (error: any) {
       // If guest account doesn't exist, create it.
       if (error.code === 'auth/user-not-found') {
@@ -69,7 +70,7 @@ export default function LoginPage() {
             title: 'Guest Account Created',
             description: 'Logged in as a guest.',
           });
-          router.push('/admin');
+          // The useEffect will handle the redirect.
         } catch (creationError: any) {
            toast({
             variant: 'destructive',
@@ -85,10 +86,11 @@ export default function LoginPage() {
           });
       }
     } finally {
-      setIsLoading(false);
+      setFormIsLoading(false);
     }
   };
 
+  // Show a global loading spinner while checking auth state or if user is already logged in.
   if (isUserLoading || user) {
     return (
       <div className="flex items-center justify-center h-screen">
@@ -97,7 +99,7 @@ export default function LoginPage() {
     );
   }
 
-
+  // If not loading and no user, show the login form.
   return (
     <div className="flex items-center justify-center min-h-screen bg-background">
       <Card className="w-full max-w-sm">
@@ -116,7 +118,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                disabled={isLoading}
+                disabled={isFormLoading}
               />
             </div>
             <div className="space-y-2">
@@ -127,17 +129,17 @@ export default function LoginPage() {
                 required 
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                disabled={isLoading}
+                disabled={isFormLoading}
               />
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            <Button type="submit" className="w-full" disabled={isFormLoading}>
+              {isFormLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Sign In
             </Button>
-            <Button type="button" variant="outline" className="w-full" onClick={handleGuestLogin} disabled={isLoading}>
-              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            <Button type="button" variant="outline" className="w-full" onClick={handleGuestLogin} disabled={isFormLoading}>
+              {isFormLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Continue as Guest
             </Button>
             <p className="text-center text-sm text-muted-foreground">
