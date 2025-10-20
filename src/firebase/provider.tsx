@@ -52,6 +52,31 @@ export interface UserHookResult { // Renamed from UserAuthHookResult for consist
 // React Context
 export const FirebaseContext = createContext<FirebaseContextState | undefined>(undefined);
 
+const setSessionCookie = async (idToken: string) => {
+    try {
+        await fetch('/api/auth/session', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ idToken }),
+        });
+    } catch (error) {
+        console.error('Failed to set session cookie:', error);
+    }
+};
+
+const clearSessionCookie = async () => {
+    try {
+        await fetch('/api/auth/session-logout', {
+            method: 'POST',
+        });
+    } catch (error) {
+        console.error('Failed to clear session cookie:', error);
+    }
+};
+
+
 /**
  * FirebaseProvider manages and provides Firebase services and user authentication state.
  */
@@ -78,8 +103,14 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
 
     const unsubscribe = onAuthStateChanged(
       auth,
-      (firebaseUser) => { // Auth state determined
+      async (firebaseUser) => { // Auth state determined
         setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
+        if (firebaseUser) {
+            const idToken = await firebaseUser.getIdToken();
+            await setSessionCookie(idToken);
+        } else {
+            await clearSessionCookie();
+        }
       },
       (error) => { // Auth listener error
         console.error("FirebaseProvider: onAuthStateChanged error:", error);

@@ -15,6 +15,10 @@ import {
 import { FileSpreadsheet, Home, LogOut, ShoppingCart, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
 
 
 const menuItems = [
@@ -44,6 +48,28 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const auth = useAuth();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      // This will trigger the onAuthStateChanged listener and middleware
+      // to redirect to the login page.
+       toast({
+        title: 'Logged Out',
+        description: 'You have been successfully logged out.',
+      });
+      router.push('/login');
+    } catch (error: any) {
+       toast({
+        variant: 'destructive',
+        title: 'Logout Failed',
+        description: error.message,
+      });
+    }
+  };
   
   const currentPage = menuItems.find(item => item.href === pathname)?.label || 'Dashboard';
 
@@ -74,6 +100,12 @@ export default function AdminLayout({
             </SidebarMenu>
           </SidebarContent>
           <SidebarFooter>
+             <SidebarMenuItem>
+                <SidebarMenuButton onClick={handleLogout}>
+                    <LogOut />
+                    Logout
+                </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarFooter>
         </Sidebar>
         <SidebarInset>
