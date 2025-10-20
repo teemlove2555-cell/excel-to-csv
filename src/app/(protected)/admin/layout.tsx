@@ -12,10 +12,19 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { FileSpreadsheet, Home, LogOut, ShoppingCart, Users } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { FileSpreadsheet, Home, LogOut, ShoppingCart, Users, UserCircle } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useAuth } from '@/firebase';
+import { useAuth, useUser } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -49,6 +58,7 @@ export default function AdminLayout({
 }) {
   const pathname = usePathname();
   const auth = useAuth();
+  const { user } = useUser();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -109,9 +119,38 @@ export default function AdminLayout({
           </SidebarFooter>
         </Sidebar>
         <SidebarInset>
-          <div className="p-4 flex items-center gap-2 border-b">
-            <SidebarTrigger />
-            <h2 className="text-xl font-semibold">{currentPage}</h2>
+          <div className="p-4 flex items-center justify-between gap-2 border-b">
+            <div className='flex items-center gap-2'>
+              <SidebarTrigger />
+              <h2 className="text-xl font-semibold">{currentPage}</h2>
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                      <Avatar className="h-9 w-9">
+                          <AvatarImage src={user?.photoURL || ''} alt={user?.displayName || 'User'} />
+                          <AvatarFallback>
+                              {user?.email?.charAt(0).toUpperCase() || <UserCircle />}
+                          </AvatarFallback>
+                      </Avatar>
+                  </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56" align="end" forceMount>
+                  <DropdownMenuLabel className="font-normal">
+                      <div className="flex flex-col space-y-1">
+                          <p className="text-sm font-medium leading-none">{user?.displayName || 'Guest'}</p>
+                          <p className="text-xs leading-none text-muted-foreground">
+                              {user?.email}
+                          </p>
+                      </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout}>
+                      <LogOut className="mr-2 h-4 w-4" />
+                      <span>Log out</span>
+                  </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
           <div className="p-4">{children}</div>
         </SidebarInset>

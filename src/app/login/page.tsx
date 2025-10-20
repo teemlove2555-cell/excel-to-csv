@@ -24,7 +24,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     // If the user is already logged in and not loading, redirect to admin.
-    if (!isUserLoading && user) {
+    if (user) {
       router.push('/admin');
     }
   }, [isUserLoading, user, router]);
@@ -91,13 +91,7 @@ export default function LoginPage() {
   };
 
   // Show a global loading spinner while checking auth state or if user is already logged in.
-  if (isUserLoading || user) {
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <Loader2 className="w-12 h-12 animate-spin text-primary" />
-      </div>
-    );
-  }
+  // flex items-center justify-center h-screen
 
   // If not loading and no user, show the login form.
   return (
