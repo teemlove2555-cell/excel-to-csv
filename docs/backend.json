@@ -1,0 +1,135 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Excel to CSV Converter application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the user."
+        },
+        "creationTimestamp": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was created.",
+          "format": "date-time"
+        },
+        "lastLoginTimestamp": {
+          "type": "string",
+          "description": "Timestamp indicating the last time the user logged in.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "creationTimestamp"
+      ]
+    },
+    "FileUpload": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "FileUpload",
+      "type": "object",
+      "description": "Represents a file upload by a user, storing metadata about the file and the conversion process.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the file upload entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N FileUpload)"
+        },
+        "uploadTimestamp": {
+          "type": "string",
+          "description": "Timestamp indicating when the file was uploaded.",
+          "format": "date-time"
+        },
+        "originalFilename": {
+          "type": "string",
+          "description": "The original filename of the uploaded Excel file."
+        },
+        "selectedHeaders": {
+          "type": "array",
+          "description": "List of the headers that the user selected for CSV conversion.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "csvFilename": {
+          "type": "string",
+          "description": "The filename of the converted CSV file, if conversion was successful."
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the file conversion process (e.g., 'uploaded', 'processing', 'completed', 'failed')."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "uploadTimestamp",
+        "originalFilename",
+        "selectedHeaders",
+        "status"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information. The 'userId' parameter is the Firebase Authentication UID.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, matching their Firebase Authentication UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/fileUploads/{fileUploadId}",
+        "definition": {
+          "entityName": "FileUpload",
+          "schema": {
+            "$ref": "#/backend/entities/FileUpload"
+          },
+          "description": "Stores file upload metadata associated with a specific user. Path-based ownership ensures only the user with the matching 'userId' can access the file upload data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who uploaded the file."
+            },
+            {
+              "name": "fileUploadId",
+              "description": "The unique identifier of the uploaded file."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore structure is designed to securely manage user data and file uploads in the Excel to CSV Converter application. It leverages path-based ownership for user-specific data, ensuring data isolation and simplified security rules.  The structure prioritizes authorization independence by avoiding the need for `get()` calls in security rules, enabling atomic operations. Specifically, the `FileUpload` documents are nested under the respective `/users/{userId}` path, establishing clear ownership and simplifying access control.\n\n**Authorization Independence:** Achieved by storing `FileUpload` documents under `/users/{userId}/fileUploads/{fileUploadId}` which makes the `userId` available in the path itself. Thus authorization rules can use `request.auth.uid` and `userId` path parameter without needing to call `get()` to retrieve parent document data.\n\n**QAPs (Rules are not Filters):** The path `/users/{userId}/fileUploads` inherently supports secure `list` operations.  A user can only list file uploads associated with their own `userId`, as enforced by the security rules. No filtering of data is required at the rule level, as the structure itself limits access to the appropriate documents.\n\n**DBAC:** Authorization relies solely on `request.auth.uid` and the path structure. No custom claims are used."
+  }
+}
